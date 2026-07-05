@@ -94,5 +94,6 @@
 // "not declared" from an explicit value, including 0 (which disables the
 // structural dedup rule for the matching accounts). On an override a
 // non-nil value replaces the inherited window; a nil pointer falls back
-// to the parent scope.
+// to the parent scope, and an undeclared window falls back to the
+// built-in default of 2 days (structural dedup is on out of the box).
 package route

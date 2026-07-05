@@ -14,7 +14,7 @@
 //	template         = "transactions/{account}/{date}.beancount"
 //	file_pattern     = "YYYYmm"        # YYYY | YYYYmm | YYYYmmdd
 //	order            = "ascending"     # ascending | descending | append
-//	date_window_days = 3               # structural-dedup window (0 = off)
+//	date_window_days = 3               # structural-dedup window; default 2, 0 = off
 //
 //	[routes.price]
 //	template     = "quotes/{commodity}/{date}.beancount"

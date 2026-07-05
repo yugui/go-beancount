@@ -166,6 +166,11 @@ const (
 	defaultPriceTemplate   = "quotes/{commodity}/{date}.beancount"
 	defaultFilePattern     = "YYYYmm"
 	defaultOrder           = "ascending"
+	// defaultDateWindowDays enables transfer-aware structural dedup out of
+	// the box: two same-account, same-absolute-amount transactions within
+	// this many days surface for review (never skipped). An explicit
+	// date_window_days = 0 disables the rule.
+	defaultDateWindowDays = 2
 )
 
 // Decide resolves d to a Decision under the configured routing rules.
@@ -436,7 +441,7 @@ func pickByStrategy(strategy string, postings []ast.Posting) (ast.Account, bool)
 // resolveDateWindow implements replacement inheritance for the
 // structural-dedup date window: an override value (including an explicit
 // 0, which disables the rule) takes precedence over the section value,
-// which takes precedence over the built-in default of 0 (disabled).
+// which takes precedence over the built-in defaultDateWindowDays.
 func resolveDateWindow(override, parent *int) int {
 	if override != nil {
 		return *override
@@ -444,7 +449,7 @@ func resolveDateWindow(override, parent *int) int {
 	if parent != nil {
 		return *parent
 	}
-	return 0
+	return defaultDateWindowDays
 }
 
 // orderKindFromString converts a validated order literal to an OrderKind.

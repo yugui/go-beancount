@@ -330,6 +330,28 @@ func TestEquivalent_StructuralDistinctAmounts(t *testing.T) {
 	}
 }
 
+// TestEquivalent_StructuralElidedSwappedNarration reproduces the reported
+// case: two records of the same transfer differing only in narration and
+// posting order, with one leg auto-balanced. Within the date window this
+// is a review-only structural match; with the window disabled the
+// narration difference alone drops it to MatchNone.
+func TestEquivalent_StructuralElidedSwappedNarration(t *testing.T) {
+	a := txnOn(mustDate(t, "2020-01-01"), "test",
+		posting("Assets:A", dec(t, "10"), "JPY"),
+		elided("Assets:B"),
+	)
+	b := txnOn(mustDate(t, "2020-01-01"), "another",
+		posting("Assets:B", dec(t, "-10"), "JPY"),
+		posting("Assets:A", dec(t, "10"), "JPY"),
+	)
+	if k := equivalent(a, b, MatchParams{DateWindowDays: 2}); k != MatchStructural {
+		t.Errorf("same transfer, differing narration within window: got %v, want MatchStructural", k)
+	}
+	if k := equivalent(a, b, MatchParams{}); k != MatchNone {
+		t.Errorf("window disabled: got %v, want MatchNone", k)
+	}
+}
+
 // TestEquivalent_AutoPostingExact is the auto-balanced posting case for
 // MatchExact: an input that elides one leg matches a fully-booked ledger
 // entry, and the result is skip-capable.
