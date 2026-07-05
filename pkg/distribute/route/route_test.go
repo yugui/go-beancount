@@ -23,13 +23,15 @@ var decisionCmp = cmpopts.IgnoreFields(Decision{}, "Format")
 func ptrInt(n int) *int { return &n }
 
 // defaultDecision returns a Decision with the resolved spacing fields
-// set to formatopt.Default()'s values, the same defaults Decide returns
-// when no override and no [routes.format] section apply.
+// set to formatopt.Default()'s values and DateWindowDays at the built-in
+// default, the same defaults Decide returns when no override and no
+// [routes.format] section apply.
 func defaultDecision(path string) Decision {
 	d := formatopt.Default()
 	return Decision{
 		Path:                              path,
 		Order:                             OrderAscending,
+		DateWindowDays:                    defaultDateWindowDays,
 		BlankLinesBetweenDirectives:       d.BlankLinesBetweenDirectives,
 		InsertBlankLinesBetweenDirectives: d.InsertBlankLinesBetweenDirectives,
 	}
@@ -428,6 +430,7 @@ func TestDecide_Price(t *testing.T) {
 		t.Fatalf("Decide returned error: %v", err)
 	}
 	want := defaultDecision("quotes/JPY/202401.beancount")
+	want.DateWindowDays = 0 // prices do not carry a structural-dedup window
 	if diff := cmp.Diff(want, got, decisionCmp); diff != "" {
 		t.Errorf("Decision mismatch (-want +got):\n%s", diff)
 	}
@@ -667,6 +670,30 @@ func TestDecide_CommodityOverride(t *testing.T) {
 	}
 	if other.Path != "quotes/USD/202401.beancount" {
 		t.Errorf("non-matching commodity Path = %q, want default", other.Path)
+	}
+}
+
+func TestDecide_DateWindowDefault(t *testing.T) {
+	// With no declaration anywhere, the structural-dedup window falls back
+	// to the built-in default so the rule is on out of the box.
+	got, err := Decide(&ast.Open{Date: jan15, Account: ast.Assets}, &Config{})
+	if err != nil {
+		t.Fatalf("Decide: %v", err)
+	}
+	if got.DateWindowDays != defaultDateWindowDays {
+		t.Errorf("DateWindowDays = %d, want %d (built-in default)", got.DateWindowDays, defaultDateWindowDays)
+	}
+}
+
+func TestDecide_DateWindowSectionZeroDisables(t *testing.T) {
+	// An explicit 0 at the section level opts out of the built-in default.
+	cfg := &Config{Routes: Routes{Account: AccountSection{DateWindowDays: ptrInt(0)}}}
+	got, err := Decide(&ast.Open{Date: jan15, Account: ast.Assets}, cfg)
+	if err != nil {
+		t.Fatalf("Decide: %v", err)
+	}
+	if got.DateWindowDays != 0 {
+		t.Errorf("DateWindowDays = %d, want 0 (explicit zero disables)", got.DateWindowDays)
 	}
 }
 

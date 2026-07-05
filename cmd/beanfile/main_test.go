@@ -523,6 +523,80 @@ id_keys = ["import-id"]
 	}
 }
 
+func TestRun_StructuralDedupCommentsByDefault(t *testing.T) {
+	// txn1 is already filed; txn2 records the same transfer from a
+	// different source: same date and postings (one leg auto-balanced,
+	// postings in swapped order) but a different narration. With no
+	// date_window_days configured, the built-in default makes this a
+	// review-only structural match, so txn2 is filed commented-out rather
+	// than dropped or written active.
+	seeded := `2020-01-01 * "test"
+  Assets:A  10 JPY
+  Assets:B
+`
+	root, ledger := seedLedger(t, map[string]string{
+		"transactions/Assets/A/202001.beancount": seeded,
+	})
+	probe := `2020-01-01 * "another"
+  Assets:B  -10 JPY
+  Assets:A   10 JPY
+`
+	exit, _, stderr := runCLI(t, []string{"--ledger", ledger}, probe)
+	if exit != 0 {
+		t.Fatalf("exit = %d; stderr=%q", exit, stderr)
+	}
+	dest := filepath.Join(root, "transactions/Assets/B/202001.beancount")
+	got, err := os.ReadFile(dest)
+	if err != nil {
+		t.Fatalf("read dest: %v", err)
+	}
+	if !strings.Contains(string(got), `; 2020-01-01 * "another"`) {
+		t.Errorf("expected commented txn at %s, got: %q", dest, string(got))
+	}
+	if !strings.Contains(stderr, "commented=1") {
+		t.Errorf("stderr = %q, want commented=1", stderr)
+	}
+}
+
+func TestRun_StructuralDedupDisabledWithZeroWindow(t *testing.T) {
+	// An explicit date_window_days = 0 opts out of the built-in default,
+	// so the same pair (different narration) is treated as unrelated and
+	// txn2 is written active.
+	seeded := `2020-01-01 * "test"
+  Assets:A  10 JPY
+  Assets:B
+`
+	root, ledger := seedLedger(t, map[string]string{
+		"transactions/Assets/A/202001.beancount": seeded,
+	})
+	cfgPath := writeConfig(t, `
+[routes.account]
+date_window_days = 0
+`)
+	probe := `2020-01-01 * "another"
+  Assets:B  -10 JPY
+  Assets:A   10 JPY
+`
+	exit, _, stderr := runCLI(t, []string{"--ledger", ledger, "--config", cfgPath}, probe)
+	if exit != 0 {
+		t.Fatalf("exit = %d; stderr=%q", exit, stderr)
+	}
+	dest := filepath.Join(root, "transactions/Assets/B/202001.beancount")
+	got, err := os.ReadFile(dest)
+	if err != nil {
+		t.Fatalf("read dest: %v", err)
+	}
+	if strings.Contains(string(got), "; 2020-01-01") {
+		t.Errorf("expected active (uncommented) txn with window disabled, got: %q", string(got))
+	}
+	if !strings.Contains(string(got), `2020-01-01 * "another"`) {
+		t.Errorf("expected txn written at %s, got: %q", dest, string(got))
+	}
+	if !strings.Contains(stderr, "written=1") {
+		t.Errorf("stderr = %q, want written=1", stderr)
+	}
+}
+
 func TestRun_AccountOverrideRedirectsPath(t *testing.T) {
 	root, ledger := touchLedger(t)
 	cfgPath := writeConfig(t, `
