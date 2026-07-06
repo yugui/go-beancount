@@ -32,7 +32,7 @@ import (
 
 	"github.com/yugui/go-beancount/pkg/core/ast"
 	"github.com/yugui/go-beancount/pkg/ext/postproc/api"
-	"github.com/yugui/go-beancount/pkg/inventory"
+	"github.com/yugui/go-beancount/pkg/ledger/inventory"
 )
 
 // Apply runs the booking pass over the input directives and returns

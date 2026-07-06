@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/inventory"
+	"github.com/yugui/go-beancount/pkg/ledger/inventory"
 )
 
 // compare implements the total order documented on [Value.Compare].

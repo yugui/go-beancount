@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/inventory"
+	"github.com/yugui/go-beancount/pkg/ledger/inventory"
 )
 
 // SyntheticMetaKey marks a synthesized directive produced by scope. Its

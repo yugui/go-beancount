@@ -30,7 +30,7 @@ go_test(
     deps = [
         ":query",
         "//pkg/core/ast",
-        "//pkg/inventory",
+        "//pkg/ledger/inventory",
         "//pkg/query/api",
         "//pkg/query/env",
         "//pkg/query/types",

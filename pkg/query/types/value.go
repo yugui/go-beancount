@@ -8,7 +8,7 @@ import (
 
 	"github.com/cockroachdb/apd/v3"
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/inventory"
+	"github.com/yugui/go-beancount/pkg/ledger/inventory"
 )
 
 // Value is a single BQL value. The interface is sealed: every variant is

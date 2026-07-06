@@ -5,8 +5,8 @@ import (
 	"strings"
 
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/inventory"
-	"github.com/yugui/go-beancount/pkg/inventory/inspect"
+	"github.com/yugui/go-beancount/pkg/ledger/inventory"
+	"github.com/yugui/go-beancount/pkg/ledger/inventory/inspect"
 )
 
 // hoverInventory renders the inventory effect of the directive at offset in

@@ -1,0 +1,49 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "inventory",
+    srcs = [
+        "booking.go",
+        "cost.go",
+        "decimal.go",
+        "doc.go",
+        "errors.go",
+        "inventory.go",
+        "lot.go",
+        "matcher.go",
+        "position.go",
+        "reducer.go",
+        "weight.go",
+    ],
+    importpath = "github.com/yugui/go-beancount/pkg/ledger/inventory",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/core/ast",
+        "@com_github_cockroachdb_apd_v3//:apd",
+    ],
+)
+
+go_test(
+    name = "inventory_test",
+    srcs = [
+        "booking_test.go",
+        "cost_test.go",
+        "idempotence_test.go",
+        "integration_test.go",
+        "inventory_test.go",
+        "lot_test.go",
+        "matcher_test.go",
+        "position_test.go",
+        "reducer_test.go",
+        "state_trace_test.go",
+        "weight_test.go",
+    ],
+    data = glob(["testdata/**"]),
+    embed = [":inventory"],
+    deps = [
+        "//pkg/core/ast",
+        "@com_github_cockroachdb_apd_v3//:apd",
+        "@com_github_google_go_cmp//cmp",
+        "@com_github_google_go_cmp//cmp/cmpopts",
+    ],
+)

@@ -12,7 +12,7 @@ go_library(
         "//pkg/core/ast",
         "//pkg/ext/postproc",
         "//pkg/ext/postproc/api",
-        "//pkg/inventory",
+        "//pkg/ledger/inventory",
         "@com_github_cockroachdb_apd_v3//:apd",
     ],
 )

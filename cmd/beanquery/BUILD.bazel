@@ -23,7 +23,7 @@ go_library(
         "//pkg/ext/goplug/goplugflag",
         "//pkg/ext/postproc/sprout",
         "//pkg/ext/postproc/std",
-        "//pkg/inventory",
+        "//pkg/ledger/inventory",
         "//pkg/loader",
         "//pkg/query",
         "//pkg/query/env/sprout",
@@ -50,7 +50,7 @@ go_test(
     embed = [":beanquery_lib"],
     deps = [
         "//pkg/core/ast",
-        "//pkg/inventory",
+        "//pkg/ledger/inventory",
         "//pkg/query",
         "//pkg/query/types",
         "@com_github_cockroachdb_apd_v3//:apd",
@@ -73,7 +73,7 @@ go_test(
     target_compatible_with = PLUGIN_COMPATIBLE_PLATFORMS,
     deps = [
         "//pkg/core/ast",
-        "//pkg/inventory",
+        "//pkg/ledger/inventory",
         "//pkg/query",
         "//pkg/query/types",
         "@com_github_cockroachdb_apd_v3//:apd",

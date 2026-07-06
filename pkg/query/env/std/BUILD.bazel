@@ -23,7 +23,7 @@ go_library(
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/core/ast",
-        "//pkg/inventory",
+        "//pkg/ledger/inventory",
         "//pkg/query/api",
         "//pkg/query/env",
         "//pkg/query/price",
@@ -53,7 +53,7 @@ go_test(
     embed = [":std"],
     deps = [
         "//pkg/core/ast",
-        "//pkg/inventory",
+        "//pkg/ledger/inventory",
         "//pkg/query",
         "//pkg/query/api",
         "//pkg/query/env",

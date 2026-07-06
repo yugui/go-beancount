@@ -12,11 +12,11 @@ go_library(
         "//pkg/core/ast",
         "//pkg/ext/postproc",
         "//pkg/ext/postproc/api",
+        "//pkg/ledger/validation/balance",
+        "//pkg/ledger/validation/document",
+        "//pkg/ledger/validation/pad",
+        "//pkg/ledger/validation/validations",
         "//pkg/loader/booking",
-        "//pkg/validation/balance",
-        "//pkg/validation/document",
-        "//pkg/validation/pad",
-        "//pkg/validation/validations",
     ],
 )
 

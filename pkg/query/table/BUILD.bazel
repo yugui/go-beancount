@@ -21,7 +21,7 @@ go_library(
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/core/ast",
-        "//pkg/inventory",
+        "//pkg/ledger/inventory",
         "//pkg/query/metaval",
         "//pkg/query/types",
         "@com_github_cockroachdb_apd_v3//:apd",

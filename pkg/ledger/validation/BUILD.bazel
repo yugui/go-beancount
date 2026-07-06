@@ -1,0 +1,26 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "validation",
+    srcs = [
+        "doc.go",
+        "errors.go",
+    ],
+    importpath = "github.com/yugui/go-beancount/pkg/ledger/validation",
+    visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "validation_test",
+    srcs = ["integration_test.go"],
+    data = glob(["testdata/**"]),
+    deps = [
+        ":validation",
+        "//pkg/core/ast",
+        "//pkg/ext/postproc/api",
+        "//pkg/ledger/validation/balance",
+        "//pkg/ledger/validation/pad",
+        "//pkg/ledger/validation/validations",
+        "@com_github_google_go_cmp//cmp",
+    ],
+)

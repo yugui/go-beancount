@@ -8,7 +8,7 @@ go_library(
     deps = [
         "//pkg/core/ast",
         "//pkg/ext/postproc/api",
-        "//pkg/inventory",
+        "//pkg/ledger/inventory",
     ],
 )
 
@@ -22,7 +22,7 @@ go_test(
     deps = [
         "//pkg/core/ast",
         "//pkg/ext/postproc/api",
-        "//pkg/inventory",
+        "//pkg/ledger/inventory",
         "@com_github_cockroachdb_apd_v3//:apd",
         "@com_github_google_go_cmp//cmp",
         "@com_github_google_go_cmp//cmp/cmpopts",

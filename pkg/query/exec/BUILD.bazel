@@ -14,7 +14,7 @@ go_library(
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/core/ast",
-        "//pkg/inventory",
+        "//pkg/ledger/inventory",
         "//pkg/query/api",
         "//pkg/query/env",
         "//pkg/query/parser",

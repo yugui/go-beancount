@@ -10,8 +10,8 @@ import (
 	"github.com/yugui/go-beancount/pkg/core/ast"
 	"github.com/yugui/go-beancount/pkg/ext/postproc"
 	"github.com/yugui/go-beancount/pkg/ext/postproc/api"
-	"github.com/yugui/go-beancount/pkg/inventory"
-	"github.com/yugui/go-beancount/pkg/validation/tolerance"
+	"github.com/yugui/go-beancount/pkg/ledger/inventory"
+	"github.com/yugui/go-beancount/pkg/ledger/validation/tolerance"
 )
 
 const (

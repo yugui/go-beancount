@@ -12,7 +12,7 @@ go_library(
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/core/ast",
-        "//pkg/inventory",
+        "//pkg/ledger/inventory",
     ],
 )
 
