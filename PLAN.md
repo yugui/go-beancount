@@ -11,14 +11,16 @@ The system is layered. Higher layers depend on lower layers; each layer is indep
 │  beansprout CLI    beanfmt   beancount-lsp    bean-daemon     │  Commands
 ├───────────────┬────────────┬─────────────────┬──────────────┤
 │  pkg/quote    │            │                 │  pkg/query    │  Mid-level
-│  pkg/importer │ pkg/format │ pkg/validation  │  pkg/printer  │
-│  pkg/ext      │            │                 │               │
+│  pkg/importer │ pkg/core/  │  pkg/ext/goplug │  pkg/core/    │
+│  pkg/distribute│  format   │                 │  printer      │
+│  pkg/session  │            │                 │               │
 ├───────────────┴────────────┴─────────────────┴──────────────┤
-│                        pkg/inventory                         │  Semantic
+│  pkg/ledger/inventory   pkg/ledger/validation   pkg/ledger/  │  Semantic
+│  pkg/ledger/postproc    pkg/ledger/loader                    │
 ├──────────────────────────────────────────────────────────────┤
-│                          pkg/ast                             │  Syntactic
+│                          pkg/core/ast                          │  Syntactic
 ├──────────────────────────────────────────────────────────────┤
-│                         pkg/syntax                           │  Lexical
+│                         pkg/core/syntax                        │  Lexical
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -29,7 +31,7 @@ plans.
 
 ---
 
-## Phase 1: CST Parser (`pkg/syntax`)
+## Phase 1: CST Parser (`pkg/core/syntax`)
 
 **Dependencies:** none.
 
@@ -41,12 +43,12 @@ round-trip fidelity and lossless rewriting. Parser error recovery
 isolates a syntax error to the directive that contains it; subsequent
 directives parse unaffected.
 
-**Spec:** `pkg/syntax` godoc (package doc on `pkg/syntax/file.go`,
-node/token contracts on `pkg/syntax/node.go` and `pkg/syntax/token.go`).
+**Spec:** `pkg/core/syntax` godoc (package doc on `pkg/core/syntax/file.go`,
+node/token contracts on `pkg/core/syntax/node.go` and `pkg/core/syntax/token.go`).
 
 ---
 
-## Phase 2: AST (`pkg/ast`)
+## Phase 2: AST (`pkg/core/ast`)
 
 **Dependencies:** Phase 1 (CST).
 
@@ -58,50 +60,50 @@ analysis and transformation. `ast.Load` recursively resolves `include`
 directives into a single `ast.Ledger` with origin tracking per directive
 for diagnostics and source mapping.
 
-**Spec:** `pkg/ast` godoc.
+**Spec:** `pkg/core/ast` godoc.
 
 ---
 
-## Phase 3: Formatter and `beanfmt` (`pkg/format`, `cmd/beanfmt`)
+## Phase 3: Formatter and `beanfmt` (`pkg/core/format`, `cmd/beanfmt`)
 
 **Dependencies:** Phase 1, Phase 2.
 
 **Status:** done.
 
-`pkg/format` is a CST-based formatter — it rewrites only the parts that
-differ from canonical form, leaving every other source byte intact, so
-the formatter is safe to run on version-controlled files. `pkg/printer`
-is the parallel AST-based renderer for programmatic ledger generation.
-`cmd/beanfmt` is the command-line driver.
+`pkg/core/format` is a CST-based formatter — it rewrites only the parts
+that differ from canonical form, leaving every other source byte intact,
+so the formatter is safe to run on version-controlled files.
+`pkg/core/printer` is the parallel AST-based renderer for programmatic
+ledger generation. `cmd/beanfmt` is the command-line driver.
 
-**Spec:** `pkg/format`, `pkg/printer`, and `cmd/beanfmt` godoc. Display-
-precision integration and option wiring are recorded in
+**Spec:** `pkg/core/format`, `pkg/core/printer`, and `cmd/beanfmt` godoc.
+Display-precision integration and option wiring are recorded in
 `docs/architecture/display-precision.md`.
 
 ---
 
-## Phase 4: Validation (`pkg/validation`)
+## Phase 4: Validation (`pkg/ledger/validation`)
 
 **Dependencies:** Phase 2.
 
 **Status:** done.
 
 Validation is delivered as a three-stage pipeline (`pad` → `balance` →
-`validations`) implemented as three `postproc/api.Plugin`
-implementations in `pkg/validation/{pad,balance,validations}`. The
+`validations`) implemented as three `postproc.Plugin`
+implementations in `pkg/ledger/validation/{pad,balance,validations}`. The
 pipeline enforces account lifecycle, per-currency transaction
 balancing, balance assertions, and pad/balance synthesis. Tolerance
 inference is option-driven (`tolerance_multiplier`,
 `inferred_tolerance_default`, `infer_tolerance_from_cost`).
 
-**Spec:** `pkg/validation` godoc. Tolerance precedence and the
+**Spec:** `pkg/ledger/validation` godoc. Tolerance precedence and the
 deliberate divergence from upstream's integer-assertion special case
-are documented in `pkg/validation/internal/tolerance/doc.go` and
+are documented in `pkg/ledger/validation/tolerance/doc.go` and
 `docs/architecture/display-precision.md`.
 
 ---
 
-## Phase 5: Inventory (`pkg/inventory`)
+## Phase 5: Inventory (`pkg/ledger/inventory`)
 
 **Dependencies:** Phase 2, Phase 4.
 
@@ -114,33 +116,37 @@ visitor with deep-copied before/after snapshots, so memory cost is O(1)
 in input size. Multi-lot reductions are expanded into per-lot
 postings in the booking pipeline.
 
-**Spec:** `pkg/inventory` godoc.
+**Spec:** `pkg/ledger/inventory` godoc.
 
 ---
 
-## Phase 6: Plugin System (`pkg/ext`)
+## Phase 6: Plugin System
 
 **Dependencies:** none (developed in parallel with other phases).
 
 Beancount calls its post-parse/pre-validation transformation hooks
 "plugins". Each `plugin "name"` directive names a Go symbol that
-receives the directive list and returns a new one. go-beancount
-implements this under `pkg/ext`, a neutral umbrella for plugin framework
-packages. The name avoids collision with the Go standard library
-`plugin` package.
+receives the directive list and returns a new one. The plugin contract,
+registry, and runner live in `pkg/ledger/postproc`, alongside the other
+ledger-semantic packages. `pkg/ext` is a narrower umbrella reserved for
+*generic* plugin loaders — mechanisms that load compiled or external
+plugin code without knowing which registry it targets — such as the Go
+`.so` loader (6b) and the future external-process loader (6c). The name
+`pkg/ext` avoids collision with the Go standard library `plugin`
+package.
 
 ### Phase 6a: Narrow beancount plugins (in-process Go)
 
 **Status:** done.
 
-`pkg/ext/postproc/api` carries the stable `Plugin` interface and the
-`Input` / `Result` types kept minimal so the 6b/6c loaders can compile
-against it without pulling in the runner. `pkg/ext/postproc` provides
-`Register` (init-time, panics on duplicate) and `Apply` (walks
-`*ast.Plugin` directives, invokes each registered plugin, commits
-`Result.Directives` and appends `Result.Diagnostics` to the ledger).
+`pkg/ledger/postproc` carries the stable `Plugin` interface, the
+`Input` / `Result` types, `Register` (init-time, panics on duplicate),
+and `Apply` (walks `*ast.Plugin` directives, invokes each registered
+plugin, commits `Result.Directives` and appends `Result.Diagnostics` to
+the ledger) in a single package — a plugin author imports exactly one
+package for the whole contract.
 
-**Spec:** `pkg/ext/postproc` and `pkg/ext/postproc/api` godoc.
+**Spec:** `pkg/ledger/postproc` godoc.
 
 ### Phase 6b: Go `.so` loader (`pkg/ext/goplug`)
 
@@ -149,7 +155,10 @@ against it without pulling in the runner. `pkg/ext/postproc` provides
 Loads plugins from `.so` files built with `go build -buildmode=plugin`,
 so third parties can ship plugins without forking go-beancount. `.so`
 files must be built against the same `go-beancount` module version and
-Go toolchain.
+Go toolchain. The loader is registry-agnostic: it enforces the
+`Manifest`/`InitPlugin` ABI (`APIVersion` 2) and leaves registration
+into `pkg/ledger/postproc`, `pkg/quote/source`, `pkg/query/env`,
+`pkg/importer`, or `pkg/importer/hook` to the plugin's own `InitPlugin`.
 
 **Spec:** `pkg/ext/goplug` godoc.
 
@@ -162,24 +171,24 @@ implementation, sandboxing).
 
 - Protocol: newline-delimited JSON-encoded protobuf messages over stdin/stdout.
 - Host spawns the subprocess, marshals `Input`, reads `Result`.
-- Go SDK for the child side so plugin authors can write a plain `main` that wraps an `api.Plugin` implementation.
+- Go SDK for the child side so plugin authors can write a plain `main` that wraps a `postproc.Plugin` implementation.
 - Opt-in via `--plugin-extproc=<path>`.
 
-### Phase 6d: Standard plugin library (`pkg/ext/postproc/std`)
+### Phase 6d: Standard plugin library (`pkg/ledger/postproc/std`)
 
 **Status:** done.
 
 Go ports of plugins shipped in upstream `beancount/plugins/*.py`. Each
-port is an independent subpackage under `pkg/ext/postproc/std/<name>/`,
+port is an independent subpackage under `pkg/ledger/postproc/std/<name>/`,
 dual-registered under the upstream Python module path (e.g.
 `beancount.plugins.check_commodity`) and the Go import path. The
-umbrella `pkg/ext/postproc/std` blank-imports every port for one-line
+umbrella `pkg/ledger/postproc/std` blank-imports every port for one-line
 activation.
 
-**Spec:** `pkg/ext/postproc/std` godoc plus each subpackage's `doc.go`
+**Spec:** `pkg/ledger/postproc/std` godoc plus each subpackage's `doc.go`
 for per-plugin behavior, upstream attribution, and deviations.
 
-### Phase 6e: Beansprout postproc port (`pkg/ext/postproc/sprout`)
+### Phase 6e: Beansprout postproc port (`pkg/ledger/postproc/sprout`)
 
 **Status:** done.
 
@@ -190,7 +199,7 @@ convention as Phase 6d. Ten plugins are ported: `checkmetadata`,
 `infermetadata`, `inheritmetadata`, `leafonly`, `pricecompletion`,
 `print`, `tradingvalidation`.
 
-**Spec:** `pkg/ext/postproc/sprout` godoc plus each subpackage's
+**Spec:** `pkg/ledger/postproc/sprout` godoc plus each subpackage's
 `doc.go`.
 
 ---
@@ -218,8 +227,9 @@ Phase 6c lands.
 
 **Spec:** `pkg/quote` godoc (locked design decisions, scheduler
 contract, fallback semantics), plus per-subpackage godoc under
-`pkg/quote/{api,meta,sourceutil,pricedb,std/ecb}` and the
-`cmd/beanprice` command doc.
+`pkg/quote/{source,meta,sourceutil,pricedb,std/ecb}` and the
+`cmd/beanprice` command doc. The `Source` contract and its registry
+live in `pkg/quote/source`.
 
 ---
 
@@ -289,6 +299,7 @@ Full Beancount Query Language (BQL) compatibility is the ultimate goal. Initial 
 - **Table model:** exposes `entries`, `postings`, `prices` as virtual tables matching beancount's BQL semantics.
 - **Execution engine:** evaluates plans against `ast.Ledger` + computed inventories.
 - **BQL compatibility:** initially targets the most commonly used subset (filtering and aggregating postings); full compatibility added incrementally.
+- **Function registry:** BQL function descriptors (scalar, aggregator) and their registry live in `pkg/query/env`; `pkg/query/env/std` and `pkg/query/env/sprout` populate it.
 
 ---
 
@@ -333,7 +344,7 @@ A long-running background process that owns an in-memory ledger and serves API r
 
 - LSP 3.17 implementation using a Go LSP library.
 - **Diagnostics:** syntax errors (from CST parser) and validation errors surfaced as LSP diagnostics, updated on file save and optionally on change.
-- **Formatting:** `textDocument/formatting` delegates to `pkg/format`.
+- **Formatting:** `textDocument/formatting` delegates to `pkg/core/format`.
 - **Completion:** account names, commodity names, directive keywords, flag characters.
 - **Go-to-definition:** for `include` paths and account names (jumps to `open` directive).
 - **Hover:** shows account metadata, balance at cursor date, commodity info.
@@ -369,14 +380,15 @@ A long-running background process that owns an in-memory ledger and serves API r
 ## Dependency Summary
 
 ```
-Phase 1:  pkg/syntax          (no deps)
-Phase 2:  pkg/ast             (Phase 1)
-Phase 3:  pkg/format          (Phase 1, 2)
-          pkg/printer         (Phase 2)
+Phase 1:  pkg/core/syntax     (no deps)
+Phase 2:  pkg/core/ast        (Phase 1)
+Phase 3:  pkg/core/format     (Phase 1, 2)
+          pkg/core/printer    (Phase 2)
           cmd/beanfmt         (Phase 3)
-Phase 4:  pkg/validation      (Phase 2)
-Phase 5:  pkg/inventory       (Phase 2, 4)
-Phase 6:  pkg/ext             (no deps)
+Phase 4:  pkg/ledger/validation (Phase 2)
+Phase 5:  pkg/ledger/inventory  (Phase 2, 4)
+Phase 6:  pkg/ledger/postproc (no deps)
+          pkg/ext/goplug      (Phase 6a)
 Phase 7:  pkg/quote           (Phase 6)
 Phase 7.5: pkg/distribute     (Phase 1, 2, 3)
            cmd/beanfile       (Phase 7.5)

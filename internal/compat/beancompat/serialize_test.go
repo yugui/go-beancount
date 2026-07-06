@@ -1004,7 +1004,7 @@ func TestSerializePad(t *testing.T) {
 // load-bearing schema-omission contract for Tags and Links, and Meta
 // integration. The schema assigns note exactly two data fields per upstream
 // _parse_helper.py:185-187; the AST additionally carries Tags and Links
-// (see pkg/ast/directives.go:170-178), which the canonical shape
+// (see pkg/core/ast/directives.go:170-178), which the canonical shape
 // deliberately drops.
 //
 // The tags_and_links_excluded subtest is the load-bearing assertion that
@@ -1099,7 +1099,7 @@ func TestSerializeNote(t *testing.T) {
 // the load-bearing schema-omission contract for Tags and Links, and Meta
 // integration. The schema assigns document exactly two data fields per
 // upstream _parse_helper.py:188-190; the AST additionally carries Tags and
-// Links (see pkg/ast/directives.go:185-199), which the canonical shape
+// Links (see pkg/core/ast/directives.go:185-199), which the canonical shape
 // deliberately drops (mirroring the same omission applied to Note).
 //
 // The bare subtest's wantJSON literal pins down two load-bearing schema

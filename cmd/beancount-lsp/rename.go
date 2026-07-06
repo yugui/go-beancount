@@ -207,8 +207,8 @@ func (s *Server) ledgerFileSet(ctx context.Context, current string) []string {
 }
 
 // validNewName reports whether newName is a syntactically valid name for the
-// given entity kind, deferring to the canonical grammar in pkg/ast and
-// pkg/syntax: accounts use [ast.Account.IsValid], commodities [syntax.IsCurrency],
+// given entity kind, deferring to the canonical grammar in pkg/core/ast and
+// pkg/core/syntax: accounts use [ast.Account.IsValid], commodities [syntax.IsCurrency],
 // and tags and links [syntax.IsTagLinkName] (the name excludes the #/^ sigil).
 func validNewName(kind syntax.TokenKind, newName string) bool {
 	switch kind {

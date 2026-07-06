@@ -15,7 +15,7 @@ import (
 // transactionBalances enforces per-currency balance for every
 // transaction. It mirrors upstream beancount's check_balance routine,
 // but without maintaining the running per-account balance map (balance
-// assertions live in the sibling pkg/validation/balance plugin).
+// assertions live in the sibling pkg/ledger/validation/balance plugin).
 //
 // Diagnostics produced:
 //   - CodeAutoPostingUnresolved when a posting reaches the validator

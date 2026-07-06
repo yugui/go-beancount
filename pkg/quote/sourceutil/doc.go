@@ -11,7 +11,7 @@
 // batch, and (for RangeSource) arbitrary ranges; the helpers in
 // this package are how an implementer that cannot natively serve
 // those shapes adapts to the contract. See the "Quoter author
-// obligations" section of pkg/quote/api for the contract itself.
+// obligations" section of pkg/quote/source for the contract itself.
 //
 // A real-world quote source typically has exactly one shape it
 // serves cheaply — a single (pair, date) cell, a row keyed by date,
@@ -97,8 +97,9 @@
 //
 // # Orchestrator independence
 //
-// The orchestrator does not depend on this package. sourceutil is
-// strictly author-facing: an author chooses which decorators to apply
-// and the orchestrator sees the resulting Source value as if it were
-// any other.
+// The orchestrator (pkg/quote) imports this package for exactly one
+// adapter: DateRangeIter, which it uses during range-mode demotion to
+// lift an AtSource into a RangeSource. Every other decorator here is
+// author-facing and stacked at registration time; the orchestrator
+// sees the resulting Source value as if it were any other.
 package sourceutil

@@ -77,7 +77,7 @@ type VisitFunc func(
 // Walk iterates the directives sequence, applying per-transaction
 // booking and invoking visit for each transaction that touched at
 // least one account. Balance, Pad, and Price checks are not
-// re-evaluated here — [pkg/validation] handles them in its own pass.
+// re-evaluated here — [pkg/ledger/validation] handles them in its own pass.
 //
 // The returned directive slice contains the booking outcome: any
 // transaction the reducer needed to mutate appears as a clone with

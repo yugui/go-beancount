@@ -275,7 +275,7 @@ func evalArithExpr(n *syntax.Node) (apd.Decimal, *Diagnostic) {
 // without dropping fractional digits the value genuinely needs. apd's Quo pads
 // exact quotients to ctx's precision (e.g. 10000.00/2 -> 5000.000...0, 34
 // digits); leaving that inflated exponent in place is display noise and
-// corrupts the per-currency tolerance pkg/validation/tolerance infers from the
+// corrupts the per-currency tolerance pkg/ledger/validation/tolerance infers from the
 // exponent.
 //
 // An inexact quotient (a non-terminating expansion like 10/3) has no shorter

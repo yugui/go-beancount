@@ -24,7 +24,7 @@ system beancount. All inputs are resolved through Bazel runfiles.
 ## Component Topology
 
 ```
-        bazel test //pkg/compat/beancompat/pyharness:test_fixtures
+        bazel test //internal/compat/beancompat/pyharness:test_fixtures
                               │
                               ▼
               ┌─────────────────────────────┐
@@ -63,15 +63,15 @@ system beancount. All inputs are resolved through Bazel runfiles.
 
 Four owned surfaces:
 
-- **`pkg/compat/beancompat/adapter/beanparse/`** — Go CLI binary. The
+- **`internal/compat/beancompat/adapter/beanparse/`** — Go CLI binary. The
   subprocess called by the Python adapter. Lives in the adapter
   directory rather than under `cmd/` because it is subordinate to the
   test harness; nothing else invokes it.
-- **`pkg/compat/beancompat/adapter/`** — Python package containing
+- **`internal/compat/beancompat/adapter/`** — Python package containing
   `GoBeancountAdapter`, an implementation of beancompat's
   `Implementation` protocol. Locates the binary via the
   `BEANPARSE_BIN` env var (preferred) or Bazel runfiles (fallback).
-- **`pkg/compat/beancompat/pyharness/`** — Bazel `py_test` integration
+- **`internal/compat/beancompat/pyharness/`** — Bazel `py_test` integration
   layer: overlay `conftest.py`, local divergence registry `denylist.py`,
   and the `pytest_main.py` entrypoint. The seam between Bazel's test
   runner and upstream pytest.
@@ -97,7 +97,7 @@ $ beanparse <file.beancount>
 ```
 
 `beanparse` runs the full loader pipeline: `loader.Load(ctx, src)`
-followed by `pkg/compat/beancompat.SerializeChecked`. The output is
+followed by `internal/compat/beancompat.SerializeChecked`. The output is
 the check-tier shape — directives reflect parse + plugins + pad +
 balance + validations. This matches upstream's `CAP_BOOKING` contract,
 which expects `parse_string` to return post-booking output (e.g.
@@ -191,7 +191,7 @@ DENIED_FIXTURES: dict[str, str] = {
 ```
 
 `strict=False` mirrors the Go-side `t.Skipf` semantics in
-`pkg/compat/beancompat/denylist.go`: a denylisted fixture that briefly
+`internal/compat/beancompat/denylist.go`: a denylisted fixture that briefly
 passes surfaces as XPASS without failing the suite. This is the
 intended maintenance signal, not a tripwire — flipping to
 `strict=True` would re-cast the registry as a regression gate.
@@ -228,14 +228,14 @@ upstream's `_fixture_id` emits, so no normalization layer can drift.
    the overlay conftest as a module and passes it as
    `plugins=[_conftest]` to `pytest.main()`. Pytest's normal conftest
    auto-discovery walks the filesystem from rootdir to test file, but
-   our conftest at `_main/pkg/compat/beancompat/pyharness/conftest.py`
+   our conftest at `_main/internal/compat/beancompat/pyharness/conftest.py`
    and the upstream test at
    `+http_archive+beancompat/tests/test_fixtures.py` live in separate
    runfiles branches; auto-discovery never crosses the boundary.
 
 4. **`BEANPARSE_BIN` env injection via `$(rootpath ...)`.** The
    `py_test` rule sets
-   `env = {"BEANPARSE_BIN": "$(rootpath //pkg/compat/beancompat/adapter/beanparse:beanparse)"}`.
+   `env = {"BEANPARSE_BIN": "$(rootpath //internal/compat/beancompat/adapter/beanparse:beanparse)"}`.
    This locks the binary path at BUILD time and bypasses
    `rules_go`'s `beanparse_/beanparse` intermediate-directory layout
    in runfiles, which the adapter's runfiles fallback would
@@ -256,7 +256,7 @@ upstream's `_fixture_id` emits, so no normalization layer can drift.
 
 ## Surgical Forward Fix: HTML Escape
 
-`pkg/compat/beancompat/serialize.go` was modified to use a custom
+`internal/compat/beancompat/serialize.go` was modified to use a custom
 `marshalNoEscape` helper at every per-directive payload site instead
 of plain `json.Marshal`. The fix is +25 net lines across 13 callsites.
 
@@ -306,14 +306,14 @@ scripts modules need new `data` entries.
 underlying fix lands, remove the entry; pytest will start producing
 XPASS reports immediately if the fixture starts passing while the
 entry is still present, and stale entries (no matching fixture) fail
-collection. Track the Go-side `pkg/compat/beancompat/denylist.go` for
+collection. Track the Go-side `internal/compat/beancompat/denylist.go` for
 parity.
 
 **Adding more capabilities.** The current adapter advertises
 `{CAP_PARSE, CAP_BOOKING}`. Wiring up a new capability (e.g.
 `CAP_PLUGINS`, `CAP_BQL`, `CAP_PRINT`) requires:
 
-- A serializer or query entry point in `pkg/compat/beancompat` (and
+- A serializer or query entry point in `internal/compat/beancompat` (and
   any supporting Go-side machinery — for example, BQL needs a BQL
   evaluator).
 - A new Go CLI or method on the adapter that exposes it via

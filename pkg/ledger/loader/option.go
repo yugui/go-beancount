@@ -3,7 +3,7 @@ package loader
 import "github.com/yugui/go-beancount/pkg/core/ast"
 
 // Option re-exports ast.LoadOption so callers configuring a load do not need
-// to import pkg/ast separately.
+// to import pkg/core/ast separately.
 type Option = ast.LoadOption
 
 // WithBaseDir sets the directory used to resolve relative include paths and

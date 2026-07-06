@@ -11,7 +11,7 @@ import (
 // TestRenderCommasOption verifies that option "render_commas" threads
 // through ledger.Options.Bool into WithCommaGrouping for the AST
 // printer. Callers read the option directly; no helper exists in
-// pkg/ast.
+// pkg/core/ast.
 func TestRenderCommasOption(t *testing.T) {
 	t.Run("render_commas_true_inserts_commas", func(t *testing.T) {
 		src := `option "render_commas" "TRUE"

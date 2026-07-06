@@ -20,22 +20,23 @@ Python compatibility is explicitly out of scope. Custom plugins must be written 
 
 | Package | Description |
 |---|---|
-| `pkg/syntax` | Concrete Syntax Tree (CST) parser with error recovery |
-| `pkg/ast` | Abstract Syntax Tree (AST) with include resolution |
-| `pkg/format` | Canonical formatter |
-| `pkg/printer` | File generation from CST or AST |
-| `pkg/inventory` | Lot-based inventory tracking with FIFO/LIFO/STRICT cost basis |
-| `pkg/validation` | Balance checks, account lifecycle, padding, document validation (subpackages: `balance`, `document`, `pad`, `validations`) |
-| `pkg/ext` | Plugin system: Go `.so` loader (`pkg/ext/goplug`) and post-parse / pre-validation runner with bundled std plugins (`pkg/ext/postproc`) |
-| `pkg/loader` | High-level entry point that loads Beancount source through the full pipeline (parse → AST → plugins → validation); mirrors upstream `loader.py`. Exposes `Load`, `LoadReader`, `LoadFile`. |
-| `pkg/quote` | Plugin-extensible commodity price quoter (subpackages: `api`, `meta`, `pricedb`, `sourceutil`, `std/ecb`) |
+| `pkg/core/syntax` | Concrete Syntax Tree (CST) parser with error recovery |
+| `pkg/core/ast` | Abstract Syntax Tree (AST) with include resolution |
+| `pkg/core/format` | Canonical formatter |
+| `pkg/core/printer` | File generation from CST or AST |
+| `pkg/ledger/inventory` | Lot-based inventory tracking with FIFO/LIFO/STRICT cost basis |
+| `pkg/ledger/validation` | Balance checks, account lifecycle, padding, document validation (subpackages: `balance`, `document`, `pad`, `validations`) |
+| `pkg/ledger/postproc` | Post-parse / pre-validation plugin contract, registry, and runner, with bundled std and sprout plugin libraries (`pkg/ledger/postproc/std`, `pkg/ledger/postproc/sprout`) |
+| `pkg/ext/goplug` | Generic Go `.so` plugin loader shared by all extension points (postproc, quote sources, BQL functions, importers/hooks) |
+| `pkg/ledger/loader` | High-level entry point that loads Beancount source through the full pipeline (parse → AST → plugins → validation); mirrors upstream `loader.py`. Exposes `Load`, `LoadReader`, `LoadFile`. |
+| `pkg/quote` | Plugin-extensible commodity price quoter (subpackages: `source`, `meta`, `pricedb`, `sourceutil`, `std/ecb`) |
 | `pkg/distribute` | Stateless directive-distribution library backing `beanfile`: route directives to files (`route`), detect duplicates across active and commented-out entries (`dedup`), recognize/emit commented directives (`comment`), and perform CST-preserving atomic writes (`merge`) |
+| `pkg/query` | Beancount Query Language (BQL) engine |
+| `pkg/session` | Long-lived, concurrency-safe ledger session for editors and LSP servers, with overlay support for in-editor buffers |
 
 ### Planned packages
 
-| Package | Description |
-|---|---|
-| `pkg/query` | Beancount Query Language (BQL) engine (PLAN.md Phase 9) |
+None currently; all designed packages have shipped.
 
 ### Implemented commands
 
@@ -45,12 +46,14 @@ Python compatibility is explicitly out of scope. Custom plugins must be written 
 | `beancheck` | Loads a ledger through the full pipeline (pad, balance, validations, plugins) and reports diagnostics; supports `-strict` |
 | `beanprice` | Commodity price fetcher built on `pkg/quote` |
 | `beanfile` | Stateless directive distributor for multi-file ledgers: reads a directive stream and files each directive into the appropriate destination with a three-way write / comment / skip decision |
+| `beanimport` | Drives the `pkg/importer` + `pkg/importer/hook` pipeline against a single input file, emitting beancount directives |
+| `beanquery` | BQL query CLI built on `pkg/query` |
+| `beancount-lsp` | Language Server Protocol 3.17 server for editor integration |
 
 ### Planned commands
 
 | Command | Description |
 |---|---|
-| `beancount-lsp` | Language Server Protocol server for editor integration (PLAN.md Phase 11) |
 | `bean-daemon` | Background server: in-memory ledger store, BQL queries, HTTP/JSON API (PLAN.md Phase 10) |
 | `beansprout` | User-facing CLI: price quoting, transaction importing, and more (PLAN.md Phase 12) |
 

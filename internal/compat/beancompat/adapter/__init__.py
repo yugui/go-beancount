@@ -88,7 +88,7 @@ def _resolve_binary() -> Optional[str]:
             # rules_go places the go_binary executable under a
             # `<target_name>_/<target_name>` subdirectory in runfiles.
             path = r.Rlocation(
-                "go-beancount/pkg/compat/beancompat/adapter/beanparse/beanparse_/beanparse"
+                "go-beancount/internal/compat/beancompat/adapter/beanparse/beanparse_/beanparse"
             )
             if path and os.path.exists(path):
                 return path

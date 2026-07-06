@@ -194,7 +194,7 @@ func (c *Cost) GetCurrency() string { return c.Currency }
 // GetDate returns the acquisition date and whether it is set. The
 // booked Cost normally has Date filled by the reducer, but a
 // freshly zero-valued [Cost] (e.g. the cash-position sentinel used by
-// [pkg/inventory.ReductionStep]) reports (time.Time{}, false) so
+// [pkg/ledger/inventory.ReductionStep]) reports (time.Time{}, false) so
 // callers do not see a non-nil "date" pointing at 0001-01-01.
 func (c *Cost) GetDate() (time.Time, bool) {
 	if c.Date.IsZero() {
@@ -213,7 +213,7 @@ func (*Cost) IsBooked() bool { return true }
 // inside [PerUnitCost]. The package-wide [apd.BaseContext] has
 // Precision=0, which only supports exact operations (Add/Sub/Mul/
 // Neg/Abs); division (Quo) requires a positive precision. 34 digits
-// matches IEEE-754 decimal128 and pkg/inventory's own quoContext, so
+// matches IEEE-754 decimal128 and pkg/ledger/inventory's own quoContext, so
 // per-unit cost values derived here agree bit-for-bit with values
 // derived by the booking layer.
 var quoContext = apd.BaseContext.WithPrecision(34)
@@ -222,7 +222,7 @@ var quoContext = apd.BaseContext.WithPrecision(34)
 // decimal. Used by both the Total-only and combined branches of
 // (*Posting).TotalCost so the same exact (division-free) formulation
 // reaches both code paths. The same name and shape live in
-// pkg/inventory for the price-side equivalent.
+// pkg/ledger/inventory for the price-side equivalent.
 func signedAbs(units, val *apd.Decimal) (*apd.Decimal, error) {
 	abs := new(apd.Decimal)
 	if _, err := apd.BaseContext.Abs(abs, val); err != nil {

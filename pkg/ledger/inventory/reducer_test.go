@@ -13,8 +13,8 @@ import (
 // astCmpOpts compares AST values structurally while routing apd.Decimal
 // and time.Time through their own equality semantics (apd has
 // unexported state, time carries monotonic clock data). The same
-// option set is used by the loader/booking tests; duplicating it here
-// avoids a test-only cross-package import.
+// option set is used by the pkg/ledger/loader/internal/booking tests;
+// duplicating it here avoids a test-only cross-package import.
 var astCmpOpts = cmp.Options{
 	// apd.Decimal is embedded by value (e.g. Amount.Number is a value
 	// field, not a pointer), so cmp invokes the comparer at value

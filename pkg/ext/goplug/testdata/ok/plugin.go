@@ -1,6 +1,6 @@
 // Package main is a goplug test fixture: a minimal valid plugin that
 // exports the required Manifest and InitPlugin symbols and registers
-// a trivial api.PluginFunc.
+// a trivial postproc.PluginFunc.
 package main
 
 import (
@@ -29,7 +29,7 @@ var Manifest = goplug.Manifest{
 	Version:    "v0.0.0-testdata",
 }
 
-// plug is the api.PluginFunc that InitPlugin registers under
+// plug is the postproc.PluginFunc that InitPlugin registers under
 // pluginName. It records that it was invoked by emitting sentinel as
 // its only diagnostic. Unexported because goplug.Load only looks up
 // Manifest and InitPlugin; keeping the other .so symbols unexported

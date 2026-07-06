@@ -530,7 +530,7 @@ func TestTotalPricePositiveUnits(t *testing.T) {
 // during booking. Each synthetic child carries the per-unit equivalent
 // of the parent's total (IsTotal=false, total/|units|), so the price
 // side sums to the parent's total exactly once — no duplication. The
-// AST below mirrors what [pkg/inventory.postingResolution.addMultiLotReduction]
+// AST below mirrors what [pkg/ledger/inventory.postingResolution.addMultiLotReduction]
 // produces for the bug-report ledger (`-1,000 POINT { 0.3 JPY } @@ 200 JPY`
 // draining lots of 500 + 400 + 100 with per-unit 0.2). The regression
 // being guarded: a prior version preserved the parent's @@ 200 on each

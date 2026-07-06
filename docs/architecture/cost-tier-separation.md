@@ -19,8 +19,8 @@ issue.
 
 ## The separation
 
-`pkg/inventory` holds `inventory.Lot` — provenance-free: `Number`, `Currency`,
-`Date`, `Label` only. `pkg/ast` holds `*ast.Cost` — the booked posting form
+`pkg/ledger/inventory` holds `inventory.Lot` — provenance-free: `Number`, `Currency`,
+`Date`, `Label` only. `pkg/core/ast` holds `*ast.Cost` — the booked posting form
 that optionally carries `PerUnit` and `Total` presentation provenance for
 round-tripping `{{ T CCY }}` and `{X # T CCY}` source forms.
 
@@ -39,7 +39,7 @@ named sites.
 ## Install-path discipline
 
 Reducing-side installers — `addSingleLotReduction`, `addMultiLotReduction`,
-`promoteSingleLotReduction` in `pkg/inventory/reducer.go` — install cost via
+`promoteSingleLotReduction` in `pkg/ledger/inventory/reducer.go` — install cost via
 `step.Lot.ToCost()`, which guarantees `PerUnit == nil && Total == nil`.
 `PostingWeight` therefore reaches the `units × Number` fallback for every
 reducing posting.

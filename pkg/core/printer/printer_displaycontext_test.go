@@ -214,7 +214,7 @@ func TestDisplayContextCommaGroupingInteraction(t *testing.T) {
 // TestDisplayContextWithOptionOverride verifies the end-to-end path from
 // option "display_precision" through DisplayPrecisionContext to the AST
 // printer. Callers build the context inline from ledger fields; no helper
-// exists in pkg/ast.
+// exists in pkg/core/ast.
 func TestDisplayContextWithOptionOverride(t *testing.T) {
 	t.Run("override_forces_precision", func(t *testing.T) {
 		src := `option "display_precision" "USD:0.01"

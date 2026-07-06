@@ -12,7 +12,7 @@ import (
 )
 
 // amtDec builds an ast.Amount from a small integer and currency code.
-// Mirrors pkg/validation.amt so local tests stay self-contained.
+// Mirrors pkg/ledger/validation.amt so local tests stay self-contained.
 func amtDec(n int64, currency string) ast.Amount {
 	var d apd.Decimal
 	d.SetInt64(n)

@@ -100,7 +100,7 @@ option" or "the derived view" wherever ambiguity is possible.
 ```
 internal/formatopt.DisplayContext   — interface (formatter consumer contract)
                 ▲ implements
-pkg/ast.PrecisionProfile             — struct (observed-amount statistics)
+pkg/core/ast.PrecisionProfile             — struct (observed-amount statistics)
                 ▲ wraps (future)
 some.OverrideContext (not yet)       — DisplayContext implementation that
                                        decorates a PrecisionProfile with
@@ -114,7 +114,7 @@ rewiring the formatter or the beancompat serializer. Consumers depend on the
 `DisplayContext` interface; the bookkeeping-side concrete type can be
 replaced or wrapped freely.
 
-`pkg/ast.PrecisionProfile` carries no override or fixed-precision semantics.
+`pkg/core/ast.PrecisionProfile` carries no override or fixed-precision semantics.
 Its job is only to count fractional-digit widths per currency and answer the
 most-common query.
 
@@ -193,7 +193,7 @@ type DisplayContext interface {
 to `formatopt.Options` (which carries the field that points to it) so no
 package crosses an import boundary to satisfy the type.
 
-`pkg/format.WithDisplayContext` is the only public option. Passing `nil` is
+`pkg/core/format.WithDisplayContext` is the only public option. Passing `nil` is
 a no-op equivalent to never calling the option.
 
 ### Pipeline placement
@@ -251,7 +251,7 @@ honest.
 
 ## Printer integration
 
-`pkg/printer` is the AST-side renderer (sibling to `pkg/format`, which walks
+`pkg/core/printer` is the AST-side renderer (sibling to `pkg/core/format`, which walks
 the CST). It accepts the same `format.Option` set, including
 `WithDisplayContext`, and applies the same symmetry invariant — but at AST
 positions rather than CST node kinds:
@@ -277,7 +277,7 @@ disagree about half-even rounding for the same input.
 
 ## Beancompat serializer
 
-`pkg/compat/beancompat` emits `display_precision_by_currency` as a derived
+`internal/compat/beancompat` emits `display_precision_by_currency` as a derived
 view inside the `options` envelope of its `Result`. The data flows from
 `Ledger.PrecisionProfile` directly; there is no option directive involved.
 
@@ -304,7 +304,7 @@ Three concrete rules:
 
 - Registers `display_precision` as `KindIntMap`; parser `parseDisplayPrecisionEntry`
   converts an example decimal to a fractional-digit count (`"0.01"` → 2).
-- `DisplayPrecisionContext` in `pkg/ast/precision_profile.go` wraps a
+- `DisplayPrecisionContext` in `pkg/core/ast/precision_profile.go` wraps a
   `*PrecisionProfile` and overrides `Precision(currency)` from the map. The
   struct structurally satisfies `formatopt.DisplayContext`; callers (including
   tests) construct it inline from `ledger.PrecisionProfile` and
@@ -314,7 +314,7 @@ Three concrete rules:
   path; `display_precision_by_currency` remains a separately-derived view from
   `PrecisionProfile`. The option-vs-derived-view split is preserved at every emit point.
 
-A `pkg/ast`-side helper that wraps the inline construction was deliberately
+A `pkg/core/ast`-side helper that wraps the inline construction was deliberately
 not added: no production caller exists today to dictate the right shape,
 and a helper layer can be introduced when the first real consumer (e.g. a
 ledger-aware CLI) lands.
@@ -336,10 +336,10 @@ wiring is exercised in tests.
 
 The per-currency tolerance default (`option "inferred_tolerance_default"
 "EUR:0.005"`) is registered as `KindDecimalMap` and consumed by
-`pkg/validation/internal/tolerance/tolerance.go::Infer`. Precedence:
+`pkg/ledger/validation/tolerance/tolerance.go::Infer`. Precedence:
 posting-level inferred tolerance > per-currency entry > zero. A zero or
 negative entry is treated as absent. See
-`pkg/validation/internal/tolerance/doc.go` for the full precedence
+`pkg/ledger/validation/tolerance/doc.go` for the full precedence
 contract and the deliberate divergence from upstream's integer-assertion
 special case noted under "Deliberate behavioral divergences" below.
 
@@ -347,9 +347,9 @@ special case noted under "Deliberate behavioral divergences" below.
 
 `option "booking_method" "FIFO"` is registered as `KindString` (default
 `"STRICT"`) and applied at the two sites that read `Open.Booking` for
-runtime behavior: `pkg/inventory/reducer.go::Walk` and
-`pkg/validation/internal/accountstate/build.go::Build`. The helper
-`pkg/ast/booking.go::ResolveBookingMethod` returns the explicit Open
+runtime behavior: `pkg/ledger/inventory/reducer.go::Walk` and
+`pkg/ledger/validation/internal/accountstate/build.go::Build`. The helper
+`pkg/core/ast/booking.go::ResolveBookingMethod` returns the explicit Open
 booking when present and falls back to the option value when the source
 omits the keyword (i.e. `Open.Booking == BookingDefault`), emitting an
 Error-severity `invalid-option` diagnostic on an unknown option value
@@ -370,7 +370,7 @@ Writes via either name reach the canonical slot through a one-directional
 write redirect in `OptionValues.set`; the deprecated slot is never written to
 after init, so it always reports its registered default in `Snapshot()`.
 This mirrors upstream beancount's `grammar.py:393-396`. Validation consumers
-(`pkg/validation/internal/tolerance`) read the canonical key.
+(`pkg/ledger/validation/tolerance`) read the canonical key.
 
 ## Known divergences / future work
 
@@ -403,7 +403,7 @@ expected keys), but their consumers do not yet exist in Go.
   doubled-factor rule (`2 × tolerance_multiplier × 10^expo`). `Infer` and `ForAmount`
   remain on the simpler precedence chain (posting-level > per-currency default) since
   they drive transaction balancing, not balance-assertion verification. See
-  `pkg/validation/tolerance/doc.go` for the per-function contract.
+  `pkg/ledger/validation/tolerance/doc.go` for the per-function contract.
 
 - **No deprecation diagnostic on `inferred_tolerance_multiplier` writes.**
   Upstream beancount's `grammar.py:387-391` emits a `DeprecatedError` warning
@@ -420,6 +420,6 @@ call site:
 - `format.WithDisplayContext(&ast.DisplayPrecisionContext{Profile: ledger.PrecisionProfile, Overrides: ledger.Options.IntMap("display_precision")})`
 - `format.WithCommaGrouping(ledger.Options.Bool("render_commas"))`
 
-No `pkg/ast`-side helper wraps these patterns today. A helper layer can be
+No `pkg/core/ast`-side helper wraps these patterns today. A helper layer can be
 introduced when a production caller (e.g. a ledger-aware CLI) defines the
 right shape.

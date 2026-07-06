@@ -17,7 +17,7 @@ import (
 // more than perCall days are split into sequential per-bucket calls.
 // Use this when your source cannot natively handle arbitrarily long
 // ranges (the Phase 7 obligation on RangeSource implementers; see
-// pkg/quote/api).
+// pkg/quote/source).
 //
 // The returned source satisfies source.RangeSource (matching s).
 // Buckets are issued sequentially within a single QuoteRange call;

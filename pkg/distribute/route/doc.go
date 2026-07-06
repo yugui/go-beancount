@@ -67,7 +67,7 @@
 // Format options resolve field-wise across five scopes, from low to
 // high precedence:
 //
-//  1. The pkg/format built-in defaults.
+//  1. The pkg/core/format built-in defaults.
 //  2. [routes.format] (the global section in TOML).
 //  3. [routes.account.format] / [routes.price.format].
 //  4. [[routes.account.override]] and [[routes.price.override]] entries

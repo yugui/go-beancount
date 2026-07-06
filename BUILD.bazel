@@ -4,7 +4,7 @@ load("@gazelle//:def.bzl", "gazelle")
 # Let gazelle see files guarded by additional build tags:
 #   testhelpers          — pkg/ext/goplug/goplug_test.go uses it so the
 #                          test binary can call postproc.ResetForTest.
-#   beancompat_fixtures  — pkg/compat/beancompat/{parse,check}_fixtures_test.go
+#   beancompat_fixtures  — internal/compat/beancompat/{parse,check}_fixtures_test.go
 #                          use it so the upstream fixture suite runs only
 #                          under bazel test (where Bazel runfiles are
 #                          available), not under plain `go test`.

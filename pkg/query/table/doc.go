@@ -35,7 +35,7 @@
 // Numeric coercions are exact (apd decimals); the package never converts a
 // decimal to float. The only division performed is the total-price (`@@`)
 // to per-unit price reduction in the postings `price` column, done with an
-// apd context whose precision matches pkg/inventory's.
+// apd context whose precision matches pkg/ledger/inventory's.
 //
 // # Dependencies
 //

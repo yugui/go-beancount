@@ -6,7 +6,7 @@
 // The output corresponds to beancompat's check-tier semantics:
 // SerializeChecked over a loader.Load result. This matches what upstream's
 // CAP_BOOKING-aware adapters are expected to return from parse_string — the
-// Python adapter at pkg/compat/beancompat/adapter declares both CAP_PARSE
+// Python adapter at internal/compat/beancompat/adapter declares both CAP_PARSE
 // and CAP_BOOKING and delegates straight to this binary.
 //
 // Usage:
@@ -27,7 +27,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/yugui/go-beancount/pkg/compat/beancompat"
+	"github.com/yugui/go-beancount/internal/compat/beancompat"
 	"github.com/yugui/go-beancount/pkg/ledger/loader"
 )
 

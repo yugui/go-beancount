@@ -23,7 +23,7 @@
 // disable padding for an unrelated currency on the same account: the
 // constraint that the synthesized lot has no (Cost, Date, Label)
 // identity only matters for the currency being padded. See
-// pkg/inventory's "# Lot identity" package doc for the full rationale.
+// pkg/ledger/inventory's "# Lot identity" package doc for the full rationale.
 //
 // Relation to upstream beancount: upstream beancount/ops/pad.py is a
 // standard plugin registered via __plugins__ = ("pad",) that also
@@ -333,7 +333,7 @@ func resolveBalance(
 
 	// Per-currency cost gate: pad refuses to invent a lot identity
 	// for the asserted currency only if that currency itself is
-	// held at cost on the target account. See pkg/inventory's
+	// held at cost on the target account. See pkg/ledger/inventory's
 	// "# Lot identity" package doc for the full rationale.
 	if cb := costBalances[key]; cb != nil && !cb.IsZero() {
 		span := costSpans[key]

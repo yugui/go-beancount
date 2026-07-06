@@ -27,7 +27,7 @@
 // for total-cost form ({{T CUR}}), the total divided by |units|. The
 // division uses the package-wide [apd.BaseContext] with a precision of
 // 34 digits so the result fits IEEE-754 decimal128 — the same precision
-// chosen by [pkg/inventory] for its cost resolution. Per-unit-priced
+// chosen by [pkg/ledger/inventory] for its cost resolution. Per-unit-priced
 // annotations (`@ X CUR`) are copied verbatim; total-priced
 // annotations (`@@ X CUR`) are divided by |units| in the same way.
 // Postings whose units number is zero are skipped silently to avoid

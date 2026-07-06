@@ -599,7 +599,7 @@ func padDataPayload(p *ast.Pad) (json.RawMessage, error) {
 //	{"account": string, "comment": string}
 //
 // The schema deliberately emits only account and comment. AST also carries
-// Tags and Links on Note (see pkg/ast/directives.go:170-178), but the
+// Tags and Links on Note (see pkg/core/ast/directives.go:170-178), but the
 // canonical beancompat shape does not include them — this is upstream's
 // intentional design, not a Go-side oversight. Do not add tags/links keys
 // here without first checking _parse_helper.py: containment over a fixture
@@ -634,7 +634,7 @@ func noteDataPayload(n *ast.Note) (json.RawMessage, error) {
 //     for a typo. (Same pattern as Pad's PadAccount → source_account.)
 //
 //  2. AST also carries Tags and Links on Document (see
-//     pkg/ast/directives.go:185-199), but the canonical beancompat shape
+//     pkg/core/ast/directives.go:185-199), but the canonical beancompat shape
 //     does not include them — this is upstream's intentional design,
 //     mirroring the same omission applied to Note. Do not add tags/links
 //     keys here without first checking _parse_helper.py: containment over

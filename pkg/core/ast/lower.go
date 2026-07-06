@@ -688,7 +688,7 @@ func (l *lowerer) lowerAmountOptionalCurrency(n *syntax.Node) (Amount, bool) {
 // more than 34 significant digits.
 //
 // Material precision loss that actually affects ledger correctness is
-// detected downstream where it has semantic meaning: pkg/validation/balance
+// detected downstream where it has semantic meaning: pkg/ledger/validation/balance
 // applies the per-currency tolerance to balance assertions and to transaction
 // residuals, comparing the accumulated arithmetic result against the user's
 // declared (or inferred) tolerance.

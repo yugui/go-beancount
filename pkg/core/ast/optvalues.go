@@ -570,7 +570,7 @@ func newDefaultRegistry() *registry {
 		defaultValue: map[string]*apd.Decimal(nil),
 	}))
 	// display_precision: per-currency display precision example (e.g. "USD:0.01").
-	// Consumer: DisplayPrecisionContext in pkg/ast.
+	// Consumer: DisplayPrecisionContext in pkg/core/ast.
 	mustRegisterDefault(r.register(spec{
 		key:          "display_precision",
 		kind:         KindIntMap,

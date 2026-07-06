@@ -1,7 +1,7 @@
 // Package std registers the lean BQL built-in function library into the
 // global [github.com/yugui/go-beancount/pkg/query/env] registry.
 //
-// Unlike pkg/ext/postproc/std, which is a content-free umbrella over
+// Unlike pkg/ledger/postproc/std, which is a content-free umbrella over
 // self-contained subpackages, this is a single package whose category
 // files (date, str, account, value, getitem, aggregate) each register
 // their overloads from an init function. A consumer activates the whole

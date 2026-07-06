@@ -67,7 +67,7 @@ func TestLower_NoDuplicateGenericSyntaxError(t *testing.T) {
 	// At least one of the parser's specific messages must still be
 	// present, so we know we suppressed only the duplicate.
 	// NOTE: this match is coupled to the parser's exact "expected STRING"
-	// wording in pkg/syntax/parser.go::expect(); update both call sites
+	// wording in pkg/core/syntax/parser.go::expect(); update both call sites
 	// together if the message is reworded.
 	var sawParserMsg bool
 	for _, d := range f.Diagnostics {
@@ -111,7 +111,7 @@ func TestLower_NoDuplicateGenericSyntaxError_MultipleSpans(t *testing.T) {
 
 	// Specific parser messages must survive for each malformed line.
 	// NOTE: this match is coupled to the parser's exact "expected STRING"
-	// wording in pkg/syntax/parser.go::expect(); update both call sites
+	// wording in pkg/core/syntax/parser.go::expect(); update both call sites
 	// together if the message is reworded.
 	specificCount := 0
 	for _, d := range f.Diagnostics {

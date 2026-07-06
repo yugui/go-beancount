@@ -4,7 +4,7 @@
 // sharing an account-lifecycle view built once at the top of Apply.
 //
 // It is the third and final stage of the validation pipeline
-// (pad -> balance -> validations); see the pkg/validation package doc
+// (pad -> balance -> validations); see the pkg/ledger/validation package doc
 // for the recommended wiring.
 //
 // Importing this package has the side effect of registering Apply in

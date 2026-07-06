@@ -15,7 +15,7 @@ func (f *fakeSource) Name() string { return f.name }
 
 // withCleanRegistry swaps the global registry for an empty one for
 // the duration of a single test and restores the previous contents
-// in t.Cleanup. It mirrors the pattern used in pkg/ext/postproc.
+// in t.Cleanup. It mirrors the pattern used in pkg/ledger/postproc.
 func withCleanRegistry(t *testing.T) {
 	t.Helper()
 	registryMu.Lock()

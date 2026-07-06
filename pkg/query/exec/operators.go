@@ -9,7 +9,7 @@ import (
 	"github.com/yugui/go-beancount/pkg/query/types"
 )
 
-// divPrecision matches pkg/inventory / pkg/query/table's quo context so
+// divPrecision matches pkg/ledger/inventory / pkg/query/table's quo context so
 // decimal division agrees with values the rest of the engine derives.
 var divPrecision = apd.BaseContext.WithPrecision(34)
 

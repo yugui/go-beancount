@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
-	"github.com/yugui/go-beancount/pkg/compat/beancompat"
+	"github.com/yugui/go-beancount/internal/compat/beancompat"
 	"github.com/yugui/go-beancount/pkg/ledger/loader"
 )
 

@@ -12,12 +12,12 @@
 // Validation is delivered as a three-plugin pipeline implemented in
 // subpackages:
 //
-//   - pkg/validation/pad resolves pad directives into synthesized
+//   - pkg/ledger/validation/pad resolves pad directives into synthesized
 //     transactions against the following balance assertion.
-//   - pkg/validation/balance verifies balance assertions against the
+//   - pkg/ledger/validation/balance verifies balance assertions against the
 //     running per-account balance and consumes the pad-synthesized
 //     residuals.
-//   - pkg/validation/validations runs the per-directive validators
+//   - pkg/ledger/validation/validations runs the per-directive validators
 //     (open/close accounting, active-account enforcement, allowed-currency
 //     constraints, transaction balancing).
 //

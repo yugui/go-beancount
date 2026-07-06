@@ -15,7 +15,7 @@ before the test body runs. Once a divergence has been accepted upstream
 the local entry should be removed; entries listed here are divergences
 not yet reflected upstream — annotate the reason with "upstream-PR
 pending" or "go-beancount fix pending" so stale entries are easy to
-triage. Mirrors ``pkg/compat/beancompat/denylist.go`` on the Go side.
+triage. Mirrors ``internal/compat/beancompat/denylist.go`` on the Go side.
 """
 
 DENIED_FIXTURES: dict[str, str] = {}

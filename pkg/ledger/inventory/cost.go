@@ -9,7 +9,7 @@ import (
 )
 
 // Cost is the booked, fully-resolved cost of a posting. The canonical
-// type lives in [pkg/ast]; this alias is the inventory-side spelling.
+// type lives in [pkg/core/ast]; this alias is the inventory-side spelling.
 type Cost = ast.Cost
 
 // ResolveLot turns an [ast.CostHolder] on an augmenting posting into

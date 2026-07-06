@@ -16,7 +16,7 @@ import (
 // than n queries is split into batches of at most n and dispatched
 // in parallel goroutines. Use this when your source cannot natively
 // handle arbitrarily large batches (the Phase 7 obligation on every
-// Source implementer; see pkg/quote/api for details).
+// Source implementer; see pkg/quote/source for details).
 //
 // The returned source preserves whichever sub-interfaces the input
 // s declares (LatestSource / AtSource / RangeSource): SplitBatch

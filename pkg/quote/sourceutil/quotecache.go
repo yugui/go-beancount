@@ -36,7 +36,7 @@ type QuoteCacheOptions struct {
 // commodity name is not yet known. Storing the values inside the
 // source, keyed on the source-physical (QuoteCurrency, Symbol)
 // addressing units that are stable across calls, lets a later level
-// translate (Symbol, V) into an [pkg/ast.Price] using the inbound
+// translate (Symbol, V) into an [pkg/core/ast.Price] using the inbound
 // SourceQuery.Pair.Commodity.
 //
 // The value type V is whatever atomic unit the source tracks per

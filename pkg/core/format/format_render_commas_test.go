@@ -9,7 +9,7 @@ import (
 
 // TestRenderCommasOption verifies that option "render_commas" threads
 // through ledger.Options.Bool into WithCommaGrouping. Callers read the
-// option directly; no helper exists in pkg/ast.
+// option directly; no helper exists in pkg/core/ast.
 func TestRenderCommasOption(t *testing.T) {
 	t.Run("render_commas_true_inserts_commas", func(t *testing.T) {
 		src := `option "render_commas" "TRUE"

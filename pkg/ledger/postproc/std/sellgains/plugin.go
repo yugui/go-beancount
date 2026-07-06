@@ -299,7 +299,7 @@ func inferTolerances(postings []ast.Posting) map[string]*apd.Decimal {
 //
 // The IsTotal branch is reached only on non-split postings: the booking
 // pass rewrites each child of a multi-lot reduction to a per-unit Price
-// (see [pkg/inventory.postingResolution.addMultiLotReduction]) so a
+// (see [pkg/ledger/inventory.postingResolution.addMultiLotReduction]) so a
 // total-form Price never appears on a posting whose units are merely a
 // slice of the user-written total.
 //

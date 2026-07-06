@@ -9,7 +9,7 @@ py_library(
     imports = [".."],
     data = [
         "@beancompat//:implementations_py",
-        "//pkg/compat/beancompat/adapter/beanparse",
+        "//internal/compat/beancompat/adapter/beanparse",
     ],
     deps = [
         "@rules_python//python/runfiles",
@@ -22,7 +22,7 @@ py_test(
     srcs = ["adapter_test.py"],
     data = [
         "@beancompat//:implementations_py",
-        "//pkg/compat/beancompat/adapter/beanparse",
+        "//internal/compat/beancompat/adapter/beanparse",
     ],
     deps = [
         ":adapter",

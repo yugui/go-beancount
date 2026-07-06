@@ -15,7 +15,7 @@ import (
 // queries with multiple distinct Pair.QuoteCurrency values is split into
 // one downstream call per quote currency. Use this when your source can
 // only batch pairs that share a single quote currency (the Phase 7
-// obligation on every Source implementer; see [pkg/quote/api]).
+// obligation on every Source implementer; see [pkg/quote/source]).
 //
 // The returned source preserves whichever sub-interfaces the input s
 // declares (LatestSource / AtSource / RangeSource). Each per-currency

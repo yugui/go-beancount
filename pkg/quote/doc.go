@@ -92,7 +92,7 @@
 // Choose the upstream tool's own name when emulating one (e.g.
 // "yahoo", "google"); otherwise use the Go fully-qualified package
 // path of the implementing package, mirroring the convention used by
-// pkg/ext/postproc/std plugins such as checkclosing.
+// pkg/ledger/postproc/std plugins such as checkclosing.
 //
 // The cmd/beanprice/testdata/staticquoter fixture is the canonical
 // reference implementation: every required symbol and the

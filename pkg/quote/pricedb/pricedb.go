@@ -1,7 +1,7 @@
 // Package pricedb is the small post-processing layer between the
 // quote orchestrator and the CLI's stdout: it deduplicates the
 // ast.Price values returned from one or more sources and writes them
-// out in a deterministic order via pkg/printer.
+// out in a deterministic order via pkg/core/printer.
 //
 // Scope is intentionally narrow. pricedb does not merge prices into
 // an existing ledger file or rewrite source text. Persisting prices

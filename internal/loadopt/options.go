@@ -16,7 +16,7 @@ type Options struct {
 	// that has no real file path. Defaults to DefaultVirtualFilename.
 	VirtualFilename string
 	// Overlay maps absolute paths to in-memory source bytes that shadow disk.
-	// See WithOverlay in pkg/ast for the full contract.
+	// See WithOverlay in pkg/core/ast for the full contract.
 	Overlay map[string][]byte
 }
 

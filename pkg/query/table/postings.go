@@ -10,7 +10,7 @@ import (
 	"github.com/yugui/go-beancount/pkg/query/types"
 )
 
-// pricePrecision matches pkg/inventory's quo context (IEEE-754 decimal128)
+// pricePrecision matches pkg/ledger/inventory's quo context (IEEE-754 decimal128)
 // so a per-unit price derived from a `@@` total here agrees with values the
 // booking layer derives. BaseContext has precision 0 and cannot divide.
 var pricePrecision = apd.BaseContext.WithPrecision(34)

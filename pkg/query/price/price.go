@@ -16,7 +16,7 @@ import (
 )
 
 // quoContext divides at decimal128 precision, matching the repository-wide
-// convention for non-exact division (see pkg/ast/cost.go, pkg/inventory).
+// convention for non-exact division (see pkg/core/ast/cost.go, pkg/ledger/inventory).
 var quoContext = apd.BaseContext.WithPrecision(34)
 
 // Map is an immutable price database derived from a ledger's Price

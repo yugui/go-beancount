@@ -5,10 +5,10 @@ load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
 go_library(
     name = "beanparse_lib",
     srcs = ["main.go"],
-    importpath = "github.com/yugui/go-beancount/pkg/compat/beancompat/adapter/beanparse",
+    importpath = "github.com/yugui/go-beancount/internal/compat/beancompat/adapter/beanparse",
     visibility = ["//visibility:private"],
     deps = [
-        "//pkg/compat/beancompat",
+        "//internal/compat/beancompat",
         "//pkg/ledger/loader",
     ],
 )
@@ -24,7 +24,7 @@ go_test(
     srcs = ["main_test.go"],
     embed = [":beanparse_lib"],
     deps = [
-        "//pkg/compat/beancompat",
+        "//internal/compat/beancompat",
         "//pkg/ledger/loader",
         "@com_github_google_go_cmp//cmp",
         "@com_github_google_go_cmp//cmp/cmpopts",

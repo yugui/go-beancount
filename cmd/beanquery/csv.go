@@ -164,7 +164,7 @@ func csvDictValueQuote(s string) string {
 }
 
 // beancountQuoteLocal wraps s in double quotes, escaping only \ and ".
-// This mirrors pkg/printer.beancountQuote, which is unexported.
+// This mirrors pkg/core/printer.beancountQuote, which is unexported.
 func beancountQuoteLocal(s string) string {
 	var b strings.Builder
 	b.Grow(len(s) + 2)

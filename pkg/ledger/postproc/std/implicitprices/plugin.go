@@ -21,7 +21,7 @@ const codeImplicitPriceError = "implicit-price-error"
 // annotations. The package-wide [apd.BaseContext] has Precision=0,
 // which only works for exact operations; division (Quo) needs a
 // positive precision. 34 digits matches IEEE-754 decimal128 — the
-// same precision chosen by [pkg/inventory] for its cost resolution —
+// same precision chosen by [pkg/ledger/inventory] for its cost resolution —
 // and is well above any practical ledger requirement.
 var quoContext = apd.BaseContext.WithPrecision(34)
 

@@ -11,7 +11,7 @@ go_library(
         "runner.go",
         "serialize.go",
     ],
-    importpath = "github.com/yugui/go-beancount/pkg/compat/beancompat",
+    importpath = "github.com/yugui/go-beancount/internal/compat/beancompat",
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/core/ast",

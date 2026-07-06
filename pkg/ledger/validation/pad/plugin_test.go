@@ -518,7 +518,7 @@ func TestPlugin_AutoPostingNoExplicitFallsBackToTxnSpan(t *testing.T) {
 // refuses to invent a lot identity for a cost-bearing posting on the
 // target account and reports the structural mistake as
 // CodePadTargetHasCost. The auto-pad-on-cost-account fixture exercises
-// the lot-identity invariant documented in pkg/inventory's
+// the lot-identity invariant documented in pkg/ledger/inventory's
 // "# Lot identity" package doc.
 func TestPlugin_PadTargetWithCostReports(t *testing.T) {
 	padSpan := ast.Span{Start: ast.Position{Filename: "t.beancount", Line: 5, Column: 1}}
