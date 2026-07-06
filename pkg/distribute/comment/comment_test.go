@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 )
 
 var jan15 = time.Date(2024, time.January, 15, 0, 0, 0, 0, time.UTC)

@@ -12,7 +12,7 @@
 //  1. Every option key-value pair from [ast.OptionValues.Snapshot], one per
 //     line, formatted as "<key>: <value>".
 //  2. Every directive from [api.Input.Directives], formatted via
-//     [github.com/yugui/go-beancount/pkg/printer.Fprint].
+//     [github.com/yugui/go-beancount/pkg/core/printer.Fprint].
 //
 // It then returns [api.Result]{} — no directives are changed and no
 // diagnostics are emitted.

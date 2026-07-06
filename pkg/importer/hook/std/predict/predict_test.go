@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/BurntSushi/toml"
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 	"github.com/yugui/go-beancount/pkg/importer/hook"
 	"github.com/yugui/go-beancount/pkg/importer/hook/std/predict"
 )

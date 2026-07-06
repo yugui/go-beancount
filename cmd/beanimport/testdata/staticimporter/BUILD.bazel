@@ -20,7 +20,7 @@ go_binary(
     testonly = True,
     visibility = ["//cmd/beanimport:__pkg__"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/ext/goplug",
         "//pkg/importer",
         "@com_github_cockroachdb_apd_v3//:apd",

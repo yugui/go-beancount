@@ -11,7 +11,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 	"github.com/yugui/go-beancount/pkg/ext/postproc"
 )
 

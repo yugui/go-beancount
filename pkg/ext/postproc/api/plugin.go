@@ -4,7 +4,7 @@ import (
 	"context"
 	"iter"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 )
 
 // Plugin transforms a beancount ledger in response to a `plugin "name"`

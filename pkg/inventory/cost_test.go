@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/cockroachdb/apd/v3"
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 )
 
 // decimal parses s into an *apd.Decimal and fails the test on error.

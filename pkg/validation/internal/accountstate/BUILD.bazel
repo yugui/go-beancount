@@ -8,7 +8,7 @@ go_library(
     ],
     importpath = "github.com/yugui/go-beancount/pkg/validation/internal/accountstate",
     visibility = ["//pkg/validation:__subpackages__"],
-    deps = ["//pkg/ast"],
+    deps = ["//pkg/core/ast"],
 )
 
 go_test(
@@ -16,6 +16,6 @@ go_test(
     srcs = ["build_test.go"],
     deps = [
         ":accountstate",
-        "//pkg/ast",
+        "//pkg/core/ast",
     ],
 )

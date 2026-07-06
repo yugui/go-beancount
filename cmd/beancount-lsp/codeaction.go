@@ -6,9 +6,9 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/yugui/go-beancount/pkg/ast"
-	"github.com/yugui/go-beancount/pkg/format"
-	"github.com/yugui/go-beancount/pkg/printer"
+	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/core/format"
+	"github.com/yugui/go-beancount/pkg/core/printer"
 	"go.lsp.dev/jsonrpc2"
 	"go.lsp.dev/protocol"
 	"go.lsp.dev/uri"

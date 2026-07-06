@@ -10,7 +10,7 @@ go_library(
     importpath = "github.com/yugui/go-beancount/pkg/importer/importerutil",
     visibility = ["//visibility:public"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "@com_github_cockroachdb_apd_v3//:apd",
     ],
 )
@@ -24,7 +24,7 @@ go_test(
     race = "on",
     deps = [
         ":importerutil",
-        "//pkg/ast",
+        "//pkg/core/ast",
         "@com_github_cockroachdb_apd_v3//:apd",
         "@com_github_google_go_cmp//cmp",
     ],

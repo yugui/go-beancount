@@ -10,7 +10,7 @@ import (
 	"io"
 	"iter"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 )
 
 // Diagnostic codes emitted by this package. They are defined here (not in

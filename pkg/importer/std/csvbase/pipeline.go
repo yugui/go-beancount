@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 )
 
 // RowInfo is the row metadata exposed to step eval functions and the emit

@@ -1,7 +1,7 @@
 package importerutil
 
 import (
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 )
 
 // StampMetadata sets key to a MetaString value on d's Meta field. When the

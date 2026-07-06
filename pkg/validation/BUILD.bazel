@@ -16,7 +16,7 @@ go_test(
     data = glob(["testdata/**"]),
     deps = [
         ":validation",
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/ext/postproc/api",
         "//pkg/validation/balance",
         "//pkg/validation/pad",

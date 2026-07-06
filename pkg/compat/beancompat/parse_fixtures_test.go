@@ -5,7 +5,7 @@ package beancompat
 import (
 	"testing"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 )
 
 // TestParseFixtures drives the parse-tier beancompat suite. Every fixture

@@ -1,6 +1,6 @@
 package csvbase
 
-import "github.com/yugui/go-beancount/pkg/ast"
+import "github.com/yugui/go-beancount/pkg/core/ast"
 
 // DiagMissingColumn is the diagnostic code emitted when a column required by
 // the RowMapper is absent from the file's header. Severity: Error.

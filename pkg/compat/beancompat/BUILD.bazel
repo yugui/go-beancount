@@ -14,7 +14,7 @@ go_library(
     importpath = "github.com/yugui/go-beancount/pkg/compat/beancompat",
     visibility = ["//visibility:public"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "@com_github_cockroachdb_apd_v3//:apd",
         "@com_github_google_go_cmp//cmp",
         "@rules_go//go/runfiles",
@@ -53,7 +53,7 @@ go_test(
     data = ["@beancompat//:parse_fixtures"],  # keep
     embed = [":beancompat"],
     gotags = ["beancompat_fixtures"],  # keep
-    deps = ["//pkg/ast"],
+    deps = ["//pkg/core/ast"],
 )
 
 go_test(
@@ -62,7 +62,7 @@ go_test(
     srcs = ["serialize_test.go"],
     embed = [":beancompat"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "@com_github_cockroachdb_apd_v3//:apd",
         "@com_github_google_go_cmp//cmp",
     ],

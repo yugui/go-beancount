@@ -16,7 +16,7 @@ import (
 	"os"
 
 	"github.com/yugui/go-beancount/internal/atomicfile"
-	"github.com/yugui/go-beancount/pkg/format"
+	"github.com/yugui/go-beancount/pkg/core/format"
 )
 
 var (

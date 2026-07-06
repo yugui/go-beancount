@@ -9,7 +9,7 @@ go_library(
     importpath = "github.com/yugui/go-beancount/pkg/session",
     visibility = ["//visibility:public"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/loader",
     ],
 )
@@ -22,7 +22,7 @@ go_test(
     ],
     embed = [":session"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/loader",
     ],
 )

@@ -6,7 +6,7 @@ go_library(
     importpath = "github.com/yugui/go-beancount/cmd/beanprice",
     visibility = ["//visibility:private"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/ext/goplug",
         "//pkg/ext/goplug/goplugflag",
         "//pkg/loader",
@@ -42,7 +42,7 @@ go_test(
     }),
     embed = [":beanprice_lib"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/quote",
         "//pkg/quote/api",
         "@com_github_cockroachdb_apd_v3//:apd",

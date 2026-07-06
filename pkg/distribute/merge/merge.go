@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/core/format"
 	"github.com/yugui/go-beancount/pkg/distribute/route"
-	"github.com/yugui/go-beancount/pkg/format"
 )
 
 // Plan groups all inserts targeted at one destination file together with

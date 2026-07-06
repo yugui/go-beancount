@@ -8,5 +8,5 @@ go_library(
     ],
     importpath = "github.com/yugui/go-beancount/pkg/quote/api",
     visibility = ["//visibility:public"],
-    deps = ["//pkg/ast"],
+    deps = ["//pkg/core/ast"],
 )

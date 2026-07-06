@@ -18,8 +18,8 @@ import (
 	"io"
 	"sort"
 
-	"github.com/yugui/go-beancount/pkg/ast"
-	"github.com/yugui/go-beancount/pkg/printer"
+	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/core/printer"
 )
 
 // CodeDuplicate is the diagnostic code emitted by Dedup when two or

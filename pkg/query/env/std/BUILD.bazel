@@ -22,7 +22,7 @@ go_library(
     importpath = "github.com/yugui/go-beancount/pkg/query/env/std",
     visibility = ["//visibility:public"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/inventory",
         "//pkg/query/api",
         "//pkg/query/env",
@@ -52,7 +52,7 @@ go_test(
     ],
     embed = [":std"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/inventory",
         "//pkg/query",
         "//pkg/query/api",

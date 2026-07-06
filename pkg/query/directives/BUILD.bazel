@@ -6,7 +6,7 @@ go_library(
     importpath = "github.com/yugui/go-beancount/pkg/query/directives",
     visibility = ["//visibility:public"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/query/metaval",
         "//pkg/query/types",
     ],
@@ -17,6 +17,6 @@ go_test(
     srcs = ["directives_test.go"],
     deps = [
         ":directives",
-        "//pkg/ast",
+        "//pkg/core/ast",
     ],
 )

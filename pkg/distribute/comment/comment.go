@@ -3,7 +3,7 @@ package comment
 import (
 	"strings"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 )
 
 // Block describes a contiguous run of `;`-prefixed lines that successfully

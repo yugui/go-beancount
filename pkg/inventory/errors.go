@@ -3,7 +3,7 @@ package inventory
 import (
 	"fmt"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 )
 
 // Code identifies a kind of inventory diagnostic. Values match the

@@ -40,7 +40,7 @@
 // # Dependencies
 //
 // table depends only on [github.com/yugui/go-beancount/pkg/query/types],
-// [github.com/yugui/go-beancount/pkg/ast],
+// [github.com/yugui/go-beancount/pkg/core/ast],
 // [github.com/yugui/go-beancount/pkg/inventory], and the standard library.
 // It does not import the parser, registry, or executor packages.
 package table

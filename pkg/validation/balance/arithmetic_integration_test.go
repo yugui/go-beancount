@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/core/syntax"
 	"github.com/yugui/go-beancount/pkg/ext/postproc/api"
-	"github.com/yugui/go-beancount/pkg/syntax"
 	"github.com/yugui/go-beancount/pkg/validation/balance"
 )
 

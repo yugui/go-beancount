@@ -14,12 +14,12 @@ go_library(
     deps = [
         "//internal/atomicfile",
         "//internal/formatopt",
-        "//pkg/ast",
+        "//pkg/core/ast",
+        "//pkg/core/format",
+        "//pkg/core/printer",
+        "//pkg/core/syntax",
         "//pkg/distribute/comment",
         "//pkg/distribute/route",
-        "//pkg/format",
-        "//pkg/printer",
-        "//pkg/syntax",
     ],
 )
 
@@ -29,9 +29,9 @@ go_test(
     data = glob(["testdata/**"]),
     embed = [":merge"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
+        "//pkg/core/format",
         "//pkg/distribute/route",
-        "//pkg/format",
         "@com_github_cockroachdb_apd_v3//:apd",
         "@com_github_google_go_cmp//cmp",
     ],

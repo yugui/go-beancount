@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/yugui/go-beancount/internal/formatopt"
-	"github.com/yugui/go-beancount/pkg/format"
+	"github.com/yugui/go-beancount/pkg/core/format"
 )
 
 // patch carries one rendered insertion: the body bytes (one or more

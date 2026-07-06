@@ -1,7 +1,7 @@
 package validations
 
 import (
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 )
 
 // entryValidator is the contract implemented by each of the per-check

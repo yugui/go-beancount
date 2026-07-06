@@ -1,7 +1,7 @@
 package inventory
 
 import (
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 )
 
 // Position is a single holding in an inventory: a signed unit amount

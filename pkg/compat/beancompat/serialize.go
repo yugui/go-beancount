@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 )
 
 // isoDate is the canonical YYYY-MM-DD layout beancompat fixtures use. Centralizing

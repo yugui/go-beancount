@@ -18,7 +18,7 @@ go_library(
     importpath = "github.com/yugui/go-beancount/cmd/beanquery",
     visibility = ["//visibility:private"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/ext/goplug",
         "//pkg/ext/goplug/goplugflag",
         "//pkg/ext/postproc/sprout",
@@ -49,7 +49,7 @@ go_test(
     ],
     embed = [":beanquery_lib"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/inventory",
         "//pkg/query",
         "//pkg/query/types",
@@ -72,7 +72,7 @@ go_test(
     gotags = ["testhelpers"],
     target_compatible_with = PLUGIN_COMPATIBLE_PLATFORMS,
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/inventory",
         "//pkg/query",
         "//pkg/query/types",

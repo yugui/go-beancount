@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/yugui/go-beancount/pkg/format"
-	"github.com/yugui/go-beancount/pkg/syntax"
+	"github.com/yugui/go-beancount/pkg/core/format"
+	"github.com/yugui/go-beancount/pkg/core/syntax"
 	"go.lsp.dev/jsonrpc2"
 	"go.lsp.dev/protocol"
 	"go.lsp.dev/uri"

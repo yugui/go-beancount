@@ -31,7 +31,7 @@ go_test(
     target_compatible_with = PLUGIN_COMPATIBLE_PLATFORMS,
     deps = [
         ":goplug",
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/ext/postproc",
     ],
 )

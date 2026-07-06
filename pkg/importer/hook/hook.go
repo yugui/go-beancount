@@ -6,7 +6,7 @@ package hook
 import (
 	"context"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 )
 
 // DiagHookNotRegistered is emitted by [Chain] when a name returned by

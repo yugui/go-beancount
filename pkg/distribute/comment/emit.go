@@ -6,8 +6,8 @@ import (
 	"io"
 	"strings"
 
-	"github.com/yugui/go-beancount/pkg/ast"
-	"github.com/yugui/go-beancount/pkg/printer"
+	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/core/printer"
 )
 
 // Emit writes d to w as a sequence of lines, each prepended with prefix.

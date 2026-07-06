@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 	"github.com/yugui/go-beancount/pkg/query/types"
 )
 
@@ -92,7 +92,7 @@ type Column struct {
 // A Table is immutable after construction. Rows returns a NEW iterator each
 // call and shares no mutable state with prior iterators; accessors are pure
 // over the row handle. Consequently many goroutines may iterate one Table
-// built over one shared immutable [github.com/yugui/go-beancount/pkg/ast.Ledger]
+// built over one shared immutable [github.com/yugui/go-beancount/pkg/core/ast.Ledger]
 // with no locking, and an iterator may be abandoned early (break) without
 // materializing the remaining rows.
 type Table struct {

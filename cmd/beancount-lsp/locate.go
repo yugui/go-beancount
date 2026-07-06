@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/yugui/go-beancount/pkg/syntax"
+	"github.com/yugui/go-beancount/pkg/core/syntax"
 )
 
 // Located identifies the token under the cursor and the directive it belongs to.

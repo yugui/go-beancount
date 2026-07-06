@@ -1,7 +1,7 @@
 // Package query is the public facade of the BQL query engine. It parses,
 // compiles, and runs a Beancount Query Language SELECT over an
 // already-loaded, validated, booked, pad-resolved
-// [github.com/yugui/go-beancount/pkg/ast.Ledger].
+// [github.com/yugui/go-beancount/pkg/core/ast.Ledger].
 //
 // [Compile] turns query text into an immutable [Compiled] plan whose output
 // schema is known before execution ([Compiled.Columns]); [Compiled.Run]

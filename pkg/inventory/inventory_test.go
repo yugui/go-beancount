@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 )
 
 // mkPosition is a test helper that builds a Position with the given

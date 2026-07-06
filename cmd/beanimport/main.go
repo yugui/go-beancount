@@ -11,12 +11,12 @@ import (
 	"os"
 	"strings"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/core/printer"
 	"github.com/yugui/go-beancount/pkg/ext/goplug"
 	"github.com/yugui/go-beancount/pkg/ext/goplug/goplugflag"
 	"github.com/yugui/go-beancount/pkg/importer"
 	"github.com/yugui/go-beancount/pkg/importer/hook"
-	"github.com/yugui/go-beancount/pkg/printer"
 
 	_ "github.com/yugui/go-beancount/pkg/importer/hook/std/classify"
 	_ "github.com/yugui/go-beancount/pkg/importer/hook/std/predict"

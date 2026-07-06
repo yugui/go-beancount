@@ -20,7 +20,7 @@ go_binary(
         "//pkg/ext/goplug:__pkg__",
     ],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/ext/goplug",
         "//pkg/ext/postproc",
         "//pkg/ext/postproc/api",

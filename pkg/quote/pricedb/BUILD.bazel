@@ -6,8 +6,8 @@ go_library(
     importpath = "github.com/yugui/go-beancount/pkg/quote/pricedb",
     visibility = ["//visibility:public"],
     deps = [
-        "//pkg/ast",
-        "//pkg/printer",
+        "//pkg/core/ast",
+        "//pkg/core/printer",
     ],
 )
 
@@ -16,8 +16,8 @@ go_test(
     srcs = ["pricedb_test.go"],
     deps = [
         ":pricedb",
-        "//pkg/ast",
-        "//pkg/printer",
+        "//pkg/core/ast",
+        "//pkg/core/printer",
         "@com_github_cockroachdb_apd_v3//:apd",
         "@com_github_google_go_cmp//cmp",
     ],

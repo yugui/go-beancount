@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 )
 
 const (

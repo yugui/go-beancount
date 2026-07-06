@@ -20,7 +20,7 @@ go_binary(
     testonly = True,
     visibility = ["//cmd/beanprice:__pkg__"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/ext/goplug",
         "//pkg/quote",
         "//pkg/quote/api",

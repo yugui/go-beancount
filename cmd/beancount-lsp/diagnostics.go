@@ -4,7 +4,7 @@ import (
 	"context"
 	"os"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 	"go.lsp.dev/protocol"
 	"go.lsp.dev/uri"
 )

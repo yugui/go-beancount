@@ -14,7 +14,7 @@ go_library(
     importpath = "github.com/yugui/go-beancount/pkg/query/types",
     visibility = ["//visibility:public"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/inventory",
         "@com_github_cockroachdb_apd_v3//:apd",
     ],
@@ -34,7 +34,7 @@ go_test(
     ],
     deps = [
         ":types",
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/inventory",
         "@com_github_cockroachdb_apd_v3//:apd",
         "@com_github_google_go_cmp//cmp",

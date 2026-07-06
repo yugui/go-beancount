@@ -9,9 +9,9 @@ import (
 
 	"github.com/yugui/go-beancount/internal/atomicfile"
 	"github.com/yugui/go-beancount/internal/formatopt"
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/core/printer"
 	"github.com/yugui/go-beancount/pkg/distribute/comment"
-	"github.com/yugui/go-beancount/pkg/printer"
 )
 
 // mergeNewFile creates plan.Path from scratch, sorting the inserts according

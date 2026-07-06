@@ -2,7 +2,7 @@ package importerutil
 
 import (
 	"github.com/cockroachdb/apd/v3"
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 )
 
 // BalanceWith adds a counterpart Posting to a single-posting *ast.Transaction

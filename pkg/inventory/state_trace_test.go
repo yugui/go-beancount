@@ -3,7 +3,7 @@ package inventory
 import (
 	"testing"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 )
 
 // seedInventory returns a fresh Inventory pre-populated with a single

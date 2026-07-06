@@ -6,7 +6,7 @@ go_library(
     importpath = "github.com/yugui/go-beancount/pkg/loader/booking",
     visibility = ["//visibility:public"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/ext/postproc/api",
         "//pkg/inventory",
     ],
@@ -20,7 +20,7 @@ go_test(
     ],
     embed = [":booking"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/ext/postproc/api",
         "//pkg/inventory",
         "@com_github_cockroachdb_apd_v3//:apd",

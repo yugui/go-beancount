@@ -6,7 +6,7 @@ go_library(
     importpath = "github.com/yugui/go-beancount/pkg/inventory/inspect",
     visibility = ["//visibility:public"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/inventory",
     ],
 )
@@ -16,7 +16,7 @@ go_test(
     srcs = ["inspect_test.go"],
     deps = [
         ":inspect",
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/inventory",
         "//pkg/loader",
     ],

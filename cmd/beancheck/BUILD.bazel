@@ -9,7 +9,7 @@ go_binary(
     importpath = "github.com/yugui/go-beancount/cmd/beancheck",
     visibility = ["//visibility:public"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/ext/goplug",
         "//pkg/ext/goplug/goplugflag",
         "//pkg/ext/postproc/api",
@@ -27,7 +27,7 @@ go_test(
     ],
     importpath = "github.com/yugui/go-beancount/cmd/beancheck",
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/ext/goplug",
         "//pkg/ext/goplug/goplugflag",
         "//pkg/ext/postproc/api",

@@ -5,7 +5,7 @@
 // bind to.
 //
 // The package is self-contained: it knows nothing about tables, parsing,
-// or execution. It depends only on [github.com/yugui/go-beancount/pkg/ast],
+// or execution. It depends only on [github.com/yugui/go-beancount/pkg/core/ast],
 // [github.com/yugui/go-beancount/pkg/inventory], and
 // [github.com/cockroachdb/apd/v3].
 //

@@ -24,7 +24,7 @@ go_test(
     ],
     deps = [
         ":sprout",
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/query",
         "//pkg/query/api",
         "//pkg/query/env",

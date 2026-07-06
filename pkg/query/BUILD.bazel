@@ -10,7 +10,7 @@ go_library(
     importpath = "github.com/yugui/go-beancount/pkg/query",
     visibility = ["//visibility:public"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/query/exec",
         "//pkg/query/parser",
         "//pkg/query/types",
@@ -29,7 +29,7 @@ go_test(
     ],
     deps = [
         ":query",
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/inventory",
         "//pkg/query/api",
         "//pkg/query/env",
