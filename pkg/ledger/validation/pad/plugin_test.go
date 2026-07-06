@@ -11,7 +11,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/ext/postproc/api"
+	"github.com/yugui/go-beancount/pkg/ledger/postproc"
 	"github.com/yugui/go-beancount/pkg/ledger/validation"
 	"github.com/yugui/go-beancount/pkg/ledger/validation/pad"
 )
@@ -46,7 +46,7 @@ func decIntPtr(n int64) *apd.Decimal {
 }
 
 // seqOf adapts a slice of directives into an iter.Seq2[int, ast.Directive]
-// compatible with api.Input.Directives without allocating a full ast.Ledger.
+// compatible with postproc.Input.Directives without allocating a full ast.Ledger.
 func seqOf(directives []ast.Directive) iter.Seq2[int, ast.Directive] {
 	return func(yield func(int, ast.Directive) bool) {
 		for i, d := range directives {
@@ -93,7 +93,7 @@ func wantSynthTx(p *ast.Pad, expectedAmt, residualAmt int64, currency string) *a
 // returns no diagnostics and signals "preserve input verbatim" via a
 // nil Result.Directives.
 func TestPlugin_EmptyLedger(t *testing.T) {
-	res, err := pad.Apply(context.Background(), api.Input{})
+	res, err := pad.Apply(context.Background(), postproc.Input{})
 	if err != nil {
 		t.Fatalf("pad.Apply: unexpected error %v", err)
 	}
@@ -124,7 +124,7 @@ func TestPlugin_NoPads(t *testing.T) {
 		Account: "Assets:Cash",
 		Amount:  amtInt(100, "USD"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{txn, bal})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{txn, bal})}
 	res, err := pad.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("pad.Apply: unexpected error %v", err)
@@ -155,7 +155,7 @@ func TestPlugin_ResolvedPad(t *testing.T) {
 		Account: "Assets:Cash",
 		Amount:  amtInt(1000, "USD"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{p, bal})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{p, bal})}
 	res, err := pad.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("pad.Apply: unexpected error %v", err)
@@ -180,7 +180,7 @@ func TestPlugin_UnresolvedPad(t *testing.T) {
 		Account:    "Assets:Cash",
 		PadAccount: "Equity:Opening",
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{p})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{p})}
 	res, err := pad.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("pad.Apply: unexpected error %v", err)
@@ -221,7 +221,7 @@ func TestPlugin_ConsecutivePadsSameAccount(t *testing.T) {
 		Account: "Assets:Cash",
 		Amount:  amtInt(500, "USD"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{firstPad, secondPad, bal})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{firstPad, secondPad, bal})}
 	res, err := pad.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("pad.Apply: unexpected error %v", err)
@@ -266,7 +266,7 @@ func TestPlugin_MultiPads(t *testing.T) {
 		Account: "Assets:Savings",
 		Amount:  amtInt(500, "USD"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{cashPad, cashBal, savingsPad, savingsBal})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{cashPad, cashBal, savingsPad, savingsBal})}
 	res, err := pad.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("pad.Apply: unexpected error %v", err)
@@ -314,7 +314,7 @@ func TestPlugin_PadWithPriorTransactions(t *testing.T) {
 		Account: "Assets:Cash",
 		Amount:  amtInt(150, "USD"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{p, txn, bal})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{p, txn, bal})}
 	res, err := pad.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("pad.Apply: unexpected error %v", err)
@@ -357,7 +357,7 @@ func TestPlugin_PadZeroAdjustment(t *testing.T) {
 		Account: "Assets:Cash",
 		Amount:  amtInt(1000, "USD"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{txn, p, bal})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{txn, p, bal})}
 	res, err := pad.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("pad.Apply: unexpected error %v", err)
@@ -388,7 +388,7 @@ func TestPlugin_PadNotConsumedByDifferentAccount(t *testing.T) {
 		Account: "Equity:Opening",
 		Amount:  amtInt(0, "USD"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{p, otherBal})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{p, otherBal})}
 	res, err := pad.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("pad.Apply: unexpected error %v", err)
@@ -411,7 +411,7 @@ func TestPlugin_PadNotConsumedByDifferentAccount(t *testing.T) {
 func TestPlugin_CanceledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	_, err := pad.Apply(ctx, api.Input{})
+	_, err := pad.Apply(ctx, postproc.Input{})
 	if err == nil {
 		t.Fatalf("pad.Apply on canceled ctx returned nil error, want non-nil")
 	}
@@ -454,7 +454,7 @@ func TestPlugin_AutoPostingNotBookedReports(t *testing.T) {
 		Account: "Assets:Cash",
 		Amount:  amtInt(150, "USD"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{p, txn, bal})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{p, txn, bal})}
 	res, err := pad.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("pad.Apply: unexpected error %v", err)
@@ -496,7 +496,7 @@ func TestPlugin_AutoPostingNoExplicitFallsBackToTxnSpan(t *testing.T) {
 			{Account: "Income:Salary", Amount: nil},
 		},
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{txn})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{txn})}
 	res, err := pad.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("pad.Apply: unexpected error %v", err)
@@ -552,7 +552,7 @@ func TestPlugin_PadTargetWithCostReports(t *testing.T) {
 		Account: "Assets:Stock",
 		Amount:  amtInt(10, "ACME"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{p, txn, bal})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{p, txn, bal})}
 	res, err := pad.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("pad.Apply: unexpected error %v", err)
@@ -624,7 +624,7 @@ func TestPlugin_CostInOtherCurrencyDoesNotBlockPadding(t *testing.T) {
 		Account: "Assets:A",
 		Amount:  amtInt(3000, "JPY"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{p, txn, balStock, balJPY})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{p, txn, balStock, balJPY})}
 	res, err := pad.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("pad.Apply: unexpected error %v", err)
@@ -662,7 +662,7 @@ func TestPlugin_OnePadCoversMultipleCurrencies(t *testing.T) {
 		Account: "Assets:Cash",
 		Amount:  amtInt(500, "EUR"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{p, balUSD, balEUR})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{p, balUSD, balEUR})}
 	res, err := pad.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("pad.Apply: unexpected error %v", err)
@@ -723,7 +723,7 @@ func TestPlugin_PadCostBlockedOnlyForAffectedCurrency(t *testing.T) {
 		Account: "Assets:Mixed",
 		Amount:  amtInt(250, "EUR"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{p, txn, balACME, balEUR})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{p, txn, balACME, balEUR})}
 	res, err := pad.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("pad.Apply: unexpected error %v", err)
@@ -799,7 +799,7 @@ func TestPlugin_CostBuiltUpThenSoldOut(t *testing.T) {
 		Account: "Assets:Trade",
 		Amount:  amtInt(100, "USD"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{p, buy, sell, balACME, balUSD})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{p, buy, sell, balACME, balUSD})}
 	res, err := pad.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("pad.Apply: unexpected error %v", err)
@@ -852,7 +852,7 @@ func TestPlugin_CostOnUnrelatedAccountDoesNotBlockPad(t *testing.T) {
 		Account: "Assets:Cash",
 		Amount:  amtInt(1000, "USD"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{p, txn, bal})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{p, txn, bal})}
 	res, err := pad.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("pad.Apply: unexpected error %v", err)
@@ -893,7 +893,7 @@ func TestPlugin_PadReplacedAfterUseDoesNotEmitUnresolved(t *testing.T) {
 		Account: "Assets:Cash",
 		Amount:  amtInt(1500, "USD"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{firstPad, bal1, secondPad, bal2})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{firstPad, bal1, secondPad, bal2})}
 	res, err := pad.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("pad.Apply: unexpected error %v", err)
@@ -938,7 +938,7 @@ func TestPlugin_DuplicateBalanceSameCurrencyDoesNotDoubleSynth(t *testing.T) {
 		Account: "Assets:Cash",
 		Amount:  amtInt(1000, "USD"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{p, bal1, bal2})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{p, bal1, bal2})}
 	res, err := pad.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("pad.Apply: unexpected error %v", err)

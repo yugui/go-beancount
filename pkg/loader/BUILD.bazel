@@ -10,8 +10,7 @@ go_library(
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/core/ast",
-        "//pkg/ext/postproc",
-        "//pkg/ext/postproc/api",
+        "//pkg/ledger/postproc",
         "//pkg/ledger/validation/balance",
         "//pkg/ledger/validation/document",
         "//pkg/ledger/validation/pad",

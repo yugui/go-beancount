@@ -11,7 +11,7 @@ import (
 
 	gocmp "github.com/google/go-cmp/cmp"
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/ext/postproc/api"
+	"github.com/yugui/go-beancount/pkg/ledger/postproc"
 	"github.com/yugui/go-beancount/pkg/ledger/validation"
 	"github.com/yugui/go-beancount/pkg/ledger/validation/balance"
 	"github.com/yugui/go-beancount/pkg/ledger/validation/pad"
@@ -44,7 +44,7 @@ func runPipeline(t *testing.T, ledger *ast.Ledger) []ast.Diagnostic {
 	t.Helper()
 	ctx := context.Background()
 
-	padRes, err := pad.Apply(ctx, api.Input{
+	padRes, err := pad.Apply(ctx, postproc.Input{
 		Directives: ledger.All(),
 		Options:    ledger.Options,
 	})
@@ -55,7 +55,7 @@ func runPipeline(t *testing.T, ledger *ast.Ledger) []ast.Diagnostic {
 		ledger.ReplaceAll(padRes.Directives)
 	}
 
-	balRes, err := balance.Apply(ctx, api.Input{
+	balRes, err := balance.Apply(ctx, postproc.Input{
 		Directives: ledger.All(),
 		Options:    ledger.Options,
 	})
@@ -66,7 +66,7 @@ func runPipeline(t *testing.T, ledger *ast.Ledger) []ast.Diagnostic {
 		ledger.ReplaceAll(balRes.Directives)
 	}
 
-	valRes, err := validations.Apply(ctx, api.Input{
+	valRes, err := validations.Apply(ctx, postproc.Input{
 		Directives: ledger.All(),
 		Options:    ledger.Options,
 	})

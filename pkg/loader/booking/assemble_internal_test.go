@@ -6,20 +6,20 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/ext/postproc/api"
 	"github.com/yugui/go-beancount/pkg/ledger/inventory"
+	"github.com/yugui/go-beancount/pkg/ledger/postproc"
 )
 
 // TestAssembleResult_NoErrorPassesThrough pins the happy path: when
 // the reducer halts cleanly, the booked directives and collected
-// findings flow into the [api.Result] verbatim.
+// findings flow into the [postproc.Result] verbatim.
 func TestAssembleResult_NoErrorPassesThrough(t *testing.T) {
 	open := &ast.Open{Account: "Assets:A"}
 	directives := []ast.Directive{open}
 	diags := []ast.Diagnostic{{Code: inventory.CodeNoMatchingLot, Message: "boom"}}
 
 	got := assembleResult(directives, diags, nil)
-	want := api.Result{Directives: directives, Diagnostics: diags}
+	want := postproc.Result{Directives: directives, Diagnostics: diags}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("assembleResult diff (-want +got):\n%s", diff)
 	}

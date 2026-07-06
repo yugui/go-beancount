@@ -78,7 +78,7 @@ type Manifest struct {
 // the exported InitPlugin function, and invokes it. InitPlugin is
 // responsible for registering whatever the plugin provides with the
 // relevant host registry — a post-processor via
-// [github.com/yugui/go-beancount/pkg/ext/postproc.Register], a BQL query
+// [github.com/yugui/go-beancount/pkg/ledger/postproc.Register], a BQL query
 // function via [github.com/yugui/go-beancount/pkg/query/env.Register], or
 // both. goplug itself is registry-agnostic: it only enforces the Manifest
 // and InitPlugin contract.

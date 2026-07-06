@@ -6,7 +6,7 @@ import (
 
 	"github.com/yugui/go-beancount/pkg/core/ast"
 	"github.com/yugui/go-beancount/pkg/core/syntax"
-	"github.com/yugui/go-beancount/pkg/ext/postproc/api"
+	"github.com/yugui/go-beancount/pkg/ledger/postproc"
 	"github.com/yugui/go-beancount/pkg/ledger/validation/balance"
 )
 
@@ -50,7 +50,7 @@ func TestPlugin_ArithmeticPostingsBalance(t *testing.T) {
 		t.Fatalf("directive is %T, want *ast.Transaction", f.Directives[0])
 	}
 
-	in := api.Input{Directives: seqOf(f.Directives)}
+	in := postproc.Input{Directives: seqOf(f.Directives)}
 	res, err := balance.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("balance.Apply: unexpected error %v", err)

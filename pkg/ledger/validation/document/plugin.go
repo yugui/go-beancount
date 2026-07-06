@@ -22,8 +22,7 @@ import (
 	"path/filepath"
 
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/ext/postproc"
-	"github.com/yugui/go-beancount/pkg/ext/postproc/api"
+	"github.com/yugui/go-beancount/pkg/ledger/postproc"
 )
 
 // CodeDocumentMissing is emitted when a Document directive references a path
@@ -32,12 +31,12 @@ const CodeDocumentMissing = "document-missing-file"
 
 // Apply verifies Document directives: emits a diagnostic for any path
 // that does not exist on the filesystem.
-func Apply(ctx context.Context, in api.Input) (api.Result, error) {
+func Apply(ctx context.Context, in postproc.Input) (postproc.Result, error) {
 	if err := ctx.Err(); err != nil {
-		return api.Result{}, err
+		return postproc.Result{}, err
 	}
 	if in.Directives == nil {
-		return api.Result{}, nil
+		return postproc.Result{}, nil
 	}
 
 	var diags []ast.Diagnostic
@@ -55,7 +54,7 @@ func Apply(ctx context.Context, in api.Input) (api.Result, error) {
 			})
 		}
 	}
-	return api.Result{Diagnostics: diags}, nil
+	return postproc.Result{Diagnostics: diags}, nil
 }
 
 // resolvePath resolves docPath to an absolute path. If docPath is already
@@ -70,5 +69,5 @@ func resolvePath(docPath, spanFilename string) string {
 }
 
 func init() {
-	postproc.Register("github.com/yugui/go-beancount/pkg/ledger/validation/document", api.PluginFunc(Apply))
+	postproc.Register("github.com/yugui/go-beancount/pkg/ledger/validation/document", postproc.PluginFunc(Apply))
 }

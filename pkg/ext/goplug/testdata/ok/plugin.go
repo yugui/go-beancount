@@ -8,8 +8,7 @@ import (
 
 	"github.com/yugui/go-beancount/pkg/core/ast"
 	"github.com/yugui/go-beancount/pkg/ext/goplug"
-	"github.com/yugui/go-beancount/pkg/ext/postproc"
-	"github.com/yugui/go-beancount/pkg/ext/postproc/api"
+	"github.com/yugui/go-beancount/pkg/ledger/postproc"
 )
 
 // pluginName is the registry key the plugin uses. The test hardcodes
@@ -35,8 +34,8 @@ var Manifest = goplug.Manifest{
 // its only diagnostic. Unexported because goplug.Load only looks up
 // Manifest and InitPlugin; keeping the other .so symbols unexported
 // minimizes the advertised plugin surface.
-var plug api.PluginFunc = func(_ context.Context, _ api.Input) (api.Result, error) {
-	return api.Result{Diagnostics: []ast.Diagnostic{sentinel}}, nil
+var plug postproc.PluginFunc = func(_ context.Context, _ postproc.Input) (postproc.Result, error) {
+	return postproc.Result{Diagnostics: []ast.Diagnostic{sentinel}}, nil
 }
 
 // InitPlugin is called by goplug.Load. It registers plug under

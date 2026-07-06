@@ -66,8 +66,7 @@ import (
 	"io"
 
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/ext/postproc"
-	"github.com/yugui/go-beancount/pkg/ext/postproc/api"
+	"github.com/yugui/go-beancount/pkg/ledger/postproc"
 	"github.com/yugui/go-beancount/pkg/ledger/validation/balance"
 	"github.com/yugui/go-beancount/pkg/ledger/validation/document"
 	"github.com/yugui/go-beancount/pkg/ledger/validation/pad"
@@ -86,16 +85,16 @@ const (
 
 // preBuiltins are built-in plugins applied before directive-specified plugins
 // in default mode: document directory scanning and file-existence verification.
-var preBuiltins = []api.Plugin{
-	api.PluginFunc(document.Apply),
+var preBuiltins = []postproc.Plugin{
+	postproc.PluginFunc(document.Apply),
 }
 
 // postBuiltins are built-in plugins applied after directive-specified plugins
 // in default mode, in the order: pad → balance → validations.
-var postBuiltins = []api.Plugin{
-	api.PluginFunc(pad.Apply),
-	api.PluginFunc(balance.Apply),
-	api.PluginFunc(validations.Apply),
+var postBuiltins = []postproc.Plugin{
+	postproc.PluginFunc(pad.Apply),
+	postproc.PluginFunc(balance.Apply),
+	postproc.PluginFunc(validations.Apply),
 }
 
 // Load parses src via [ast.Load] and applies the plugin pipeline.
@@ -158,7 +157,7 @@ func applyDefault(ctx context.Context, ledger *ast.Ledger) error {
 			return err
 		}
 	}
-	if err := runBuiltin(ctx, ledger, api.PluginFunc(booking.Apply)); err != nil {
+	if err := runBuiltin(ctx, ledger, postproc.PluginFunc(booking.Apply)); err != nil {
 		return err
 	}
 	if err := postproc.Apply(ctx, ledger); err != nil {
@@ -177,11 +176,11 @@ func applyDefault(ctx context.Context, ledger *ast.Ledger) error {
 // [ast.Ledger.Diagnostics]. A non-nil error from the plugin is treated
 // as a system-level failure and returned wrapped with a "built-in
 // plugin" prefix; ctx cancellation is also propagated.
-func runBuiltin(ctx context.Context, ledger *ast.Ledger, p api.Plugin) error {
+func runBuiltin(ctx context.Context, ledger *ast.Ledger, p postproc.Plugin) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	res, err := p.Apply(ctx, api.Input{
+	res, err := p.Apply(ctx, postproc.Input{
 		Directives: ledger.All(),
 		Options:    ledger.Options,
 	})

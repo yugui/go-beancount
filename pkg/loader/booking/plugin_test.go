@@ -10,7 +10,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/ext/postproc/api"
+	"github.com/yugui/go-beancount/pkg/ledger/postproc"
 	"github.com/yugui/go-beancount/pkg/loader/booking"
 )
 
@@ -57,7 +57,7 @@ func decp(s string) *apd.Decimal {
 }
 
 // seqOf adapts a directive slice into the iter.Seq2[int, ast.Directive]
-// shape required by api.Input.Directives.
+// shape required by postproc.Input.Directives.
 func seqOf(directives []ast.Directive) iter.Seq2[int, ast.Directive] {
 	return func(yield func(int, ast.Directive) bool) {
 		for i, d := range directives {
@@ -125,7 +125,7 @@ func TestApply_DateOnlyCostReducesWithoutImbalance(t *testing.T) {
 			{Account: "Expenses:Misc", Amount: amt("2600", "JPY")},
 		},
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{openGC, openExp, openInc, buy, sell})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{openGC, openExp, openInc, buy, sell})}
 	res, err := booking.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("booking.Apply: unexpected error %v", err)
@@ -172,7 +172,7 @@ func TestApply_AugmentationFillsPerUnit(t *testing.T) {
 			},
 		},
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{openAcct, openCash, txn})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{openAcct, openCash, txn})}
 	res, err := booking.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("booking.Apply: %v", err)
@@ -245,7 +245,7 @@ func TestApply_AugmentationPreservesTotalCostSpec(t *testing.T) {
 		},
 	}
 
-	in := api.Input{Directives: seqOf([]ast.Directive{openA, openCash, txn})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{openA, openCash, txn})}
 	res, err := booking.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("booking.Apply: %v", err)
@@ -352,7 +352,7 @@ func TestApply_ReductionAggregatesTotal(t *testing.T) {
 			{Account: "Assets:Cash", Amount: amt("200.00", "USD")},
 		},
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{openBrokerage, openCash, openGain, buyA, buyB, sell})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{openBrokerage, openCash, openGain, buyA, buyB, sell})}
 	res, err := booking.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("booking.Apply: %v", err)
@@ -468,7 +468,7 @@ func TestApply_StrictTotalMatchPerUnitCost(t *testing.T) {
 			{Account: "Income:Gain", Amount: amt("-1000", "JPY")},
 		},
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{openA, openOpening, openGain, buyFirst, buySecond, transfer})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{openA, openOpening, openGain, buyFirst, buySecond, transfer})}
 	res, err := booking.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("booking.Apply: %v", err)
@@ -563,7 +563,7 @@ func TestApply_StrictTotalMatchEmptyCost(t *testing.T) {
 			{Account: "Income:Gain", Amount: amt("-1000", "JPY")},
 		},
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{openA, openOpening, openGain, buyFirst, buySecond, transfer})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{openA, openOpening, openGain, buyFirst, buySecond, transfer})}
 	res, err := booking.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("booking.Apply: %v", err)
@@ -651,7 +651,7 @@ func TestApply_AutoPostingAmountIsFilled(t *testing.T) {
 			{Account: "Equity:Opening"}, // auto-posting
 		},
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{openBank, openEquity, deposit})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{openBank, openEquity, deposit})}
 	res, err := booking.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("booking.Apply: %v", err)
@@ -697,7 +697,7 @@ func TestApply_CostlessTransactionUnchanged(t *testing.T) {
 			{Account: "Expenses:Food", Amount: amt("50", "USD")},
 		},
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{openA, openB, txn})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{openA, openB, txn})}
 	res, err := booking.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("booking.Apply: %v", err)
@@ -765,7 +765,7 @@ func TestApply_ReducerErrorsBecomeDiagnostics(t *testing.T) {
 			{Account: "Assets:Cash", Amount: amt("50.00", "USD")},
 		},
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{openBrokerage, openCash, buy, sell})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{openBrokerage, openCash, buy, sell})}
 	res, err := booking.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("booking.Apply: %v", err)
@@ -831,7 +831,7 @@ func TestApply_Idempotent(t *testing.T) {
 	directives := []ast.Directive{openBrokerage, openCash, buy, sell}
 
 	// First booking pass.
-	first, err := booking.Apply(context.Background(), api.Input{Directives: seqOf(directives)})
+	first, err := booking.Apply(context.Background(), postproc.Input{Directives: seqOf(directives)})
 	if err != nil {
 		t.Fatalf("booking.Apply (first run): %v", err)
 	}
@@ -845,7 +845,7 @@ func TestApply_Idempotent(t *testing.T) {
 	// Second booking pass over the already-booked directives. The
 	// reducer's outputs must be a function of the input AST alone, so
 	// the booked CostSpec on the reducing posting must not drift.
-	second, err := booking.Apply(context.Background(), api.Input{Directives: seqOf(first.Directives)})
+	second, err := booking.Apply(context.Background(), postproc.Input{Directives: seqOf(first.Directives)})
 	if err != nil {
 		t.Fatalf("booking.Apply (second run): %v", err)
 	}
@@ -898,7 +898,7 @@ func TestApply_Idempotent(t *testing.T) {
 // TestApply_DoesNotMutateInputDirectives is a defensive contract test:
 // even when the reducer fills in an auto-posting Amount in place on
 // its work copy, the caller's directives must remain untouched. This
-// matches the api.Input contract (Directives is read-only).
+// matches the postproc.Input contract (Directives is read-only).
 func TestApply_DoesNotMutateInputDirectives(t *testing.T) {
 	openA := &ast.Open{Date: day(2024, 1, 1), Account: "Assets:Bank"}
 	openB := &ast.Open{Date: day(2024, 1, 1), Account: "Equity:Opening"}
@@ -910,7 +910,7 @@ func TestApply_DoesNotMutateInputDirectives(t *testing.T) {
 			{Account: "Equity:Opening"}, // auto-posting; reducer would fill Amount on the clone
 		},
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{openA, openB, original})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{openA, openB, original})}
 	if _, err := booking.Apply(context.Background(), in); err != nil {
 		t.Fatalf("booking.Apply: %v", err)
 	}
@@ -936,7 +936,7 @@ func TestApply_DoesNotCloneCostlessTransaction(t *testing.T) {
 			{Account: "Expenses:Misc", Amount: amt("10", "USD")},
 		},
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{openA, openB, txn})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{openA, openB, txn})}
 	res, err := booking.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("booking.Apply: %v", err)
@@ -1020,7 +1020,7 @@ func TestApply_BookingMethodOptionResolvesDefault(t *testing.T) {
 		if len(diags) > 0 {
 			t.Fatalf("ParseOptions: %v", diags)
 		}
-		in := api.Input{Directives: seqOf(directives), Options: opts}
+		in := postproc.Input{Directives: seqOf(directives), Options: opts}
 		res, err := booking.Apply(context.Background(), in)
 		if err != nil {
 			t.Fatalf("booking.Apply: %v", err)
@@ -1034,7 +1034,7 @@ func TestApply_BookingMethodOptionResolvesDefault(t *testing.T) {
 	})
 
 	t.Run("STRICT default: sell fails with no-matching-lot", func(t *testing.T) {
-		in := api.Input{Directives: seqOf(directives)} // no option → STRICT
+		in := postproc.Input{Directives: seqOf(directives)} // no option → STRICT
 		res, err := booking.Apply(context.Background(), in)
 		if err != nil {
 			t.Fatalf("booking.Apply: %v", err)
@@ -1091,7 +1091,7 @@ func TestApply_CashReductionExceedingInventoryIsAllowed(t *testing.T) {
 			{Account: "Expenses:Misc", Amount: amt("1000", "JPY")},
 		},
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{openCash, openInc, openExp, deposit, withdraw})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{openCash, openInc, openExp, deposit, withdraw})}
 	res, err := booking.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("booking.Apply: unexpected error %v", err)
@@ -1126,7 +1126,7 @@ func TestApply_ClonesCostBearingTransaction(t *testing.T) {
 			{Account: "Assets:Cash", Amount: amt("-1000.00", "USD")},
 		},
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{openA, openB, txn})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{openA, openB, txn})}
 	res, err := booking.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("booking.Apply: %v", err)
@@ -1202,7 +1202,7 @@ func TestApply_DeferredAugmentationInterpolated(t *testing.T) {
 		},
 	}
 
-	in := api.Input{Directives: seqOf([]ast.Directive{openA, openB, openEq, buy, xfer})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{openA, openB, openEq, buy, xfer})}
 	res, err := booking.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("booking.Apply: %v", err)
@@ -1289,7 +1289,7 @@ func TestApply_EmptyBracesAugmentationInterpolated(t *testing.T) {
 		},
 	}
 
-	in := api.Input{Directives: seqOf([]ast.Directive{openA, openB, openEq, buy, xfer})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{openA, openB, openEq, buy, xfer})}
 	res, err := booking.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("booking.Apply: %v", err)
@@ -1392,7 +1392,7 @@ func TestApply_IdempotentInterpolatedAugmentation(t *testing.T) {
 
 	directives := []ast.Directive{openA, openB, openEq, buy, xfer}
 
-	first, err := booking.Apply(context.Background(), api.Input{Directives: seqOf(directives)})
+	first, err := booking.Apply(context.Background(), postproc.Input{Directives: seqOf(directives)})
 	if err != nil {
 		t.Fatalf("booking.Apply (first): %v", err)
 	}
@@ -1403,7 +1403,7 @@ func TestApply_IdempotentInterpolatedAugmentation(t *testing.T) {
 		t.Fatalf("first-run error-severity diagnostics = %d, want 0", got)
 	}
 
-	second, err := booking.Apply(context.Background(), api.Input{Directives: seqOf(first.Directives)})
+	second, err := booking.Apply(context.Background(), postproc.Input{Directives: seqOf(first.Directives)})
 	if err != nil {
 		t.Fatalf("booking.Apply (second): %v", err)
 	}

@@ -32,6 +32,6 @@ go_test(
     deps = [
         ":goplug",
         "//pkg/core/ast",
-        "//pkg/ext/postproc",
+        "//pkg/ledger/postproc",
     ],
 )

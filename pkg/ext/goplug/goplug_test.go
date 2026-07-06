@@ -12,7 +12,7 @@ import (
 
 	"github.com/yugui/go-beancount/pkg/core/ast"
 	"github.com/yugui/go-beancount/pkg/ext/goplug"
-	"github.com/yugui/go-beancount/pkg/ext/postproc"
+	"github.com/yugui/go-beancount/pkg/ledger/postproc"
 )
 
 // pluginSupportedGOOS lists the operating systems where Go's plugin

@@ -17,7 +17,7 @@ go_test(
     deps = [
         ":validation",
         "//pkg/core/ast",
-        "//pkg/ext/postproc/api",
+        "//pkg/ledger/postproc",
         "//pkg/ledger/validation/balance",
         "//pkg/ledger/validation/pad",
         "//pkg/ledger/validation/validations",

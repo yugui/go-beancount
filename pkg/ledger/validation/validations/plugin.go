@@ -8,7 +8,7 @@
 // for the recommended wiring.
 //
 // Importing this package has the side effect of registering Apply in
-// pkg/ext/postproc under the package's import path, so beancount
+// pkg/ledger/postproc under the package's import path, so beancount
 // `plugin "github.com/yugui/go-beancount/pkg/ledger/validation/validations"`
 // directives can activate it.
 package validations
@@ -17,8 +17,7 @@ import (
 	"context"
 
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/ext/postproc"
-	"github.com/yugui/go-beancount/pkg/ext/postproc/api"
+	"github.com/yugui/go-beancount/pkg/ledger/postproc"
 	"github.com/yugui/go-beancount/pkg/ledger/validation/internal/accountstate"
 )
 
@@ -28,9 +27,9 @@ import (
 // the ledger; it returns a Result with a nil Directives field so the
 // runner preserves the input verbatim, and reports issues only via
 // the Diagnostics slice.
-func Apply(ctx context.Context, in api.Input) (api.Result, error) {
+func Apply(ctx context.Context, in postproc.Input) (postproc.Result, error) {
 	if err := ctx.Err(); err != nil {
-		return api.Result{}, err
+		return postproc.Result{}, err
 	}
 
 	// Build per-run state once and share it across the validators that
@@ -56,12 +55,12 @@ func Apply(ctx context.Context, in api.Input) (api.Result, error) {
 		diags = append(diags, v.Finish()...)
 	}
 
-	return api.Result{Diagnostics: diags}, nil
+	return postproc.Result{Diagnostics: diags}, nil
 }
 
 // init registers Apply in the global registry so that, once this
 // package is imported, a beancount `plugin "..."` directive can
 // activate it by name.
 func init() {
-	postproc.Register("github.com/yugui/go-beancount/pkg/ledger/validation/validations", api.PluginFunc(Apply))
+	postproc.Register("github.com/yugui/go-beancount/pkg/ledger/validation/validations", postproc.PluginFunc(Apply))
 }

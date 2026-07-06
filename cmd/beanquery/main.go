@@ -26,7 +26,7 @@
 // BEANCOUNT_PLUGINS environment variable (a path-list-separated list, like
 // PATH). A plugin's InitPlugin registers query functions via
 // pkg/query/env.Register so that queries naming them compile, and/or
-// post-processors via pkg/ext/postproc.Register so that plugin directives
+// post-processors via pkg/ledger/postproc.Register so that plugin directives
 // naming them resolve.
 //
 // Run "beanquery -h" for the flag set and the exit-code table.
@@ -54,8 +54,8 @@ import (
 	// directives in the loaded ledger resolve while loader.LoadFile runs
 	// the booking/validation pipeline. std is the ported beancount plugin
 	// library; sprout is the ported beansprout plugin library.
-	_ "github.com/yugui/go-beancount/pkg/ext/postproc/sprout"
-	_ "github.com/yugui/go-beancount/pkg/ext/postproc/std"
+	_ "github.com/yugui/go-beancount/pkg/ledger/postproc/sprout"
+	_ "github.com/yugui/go-beancount/pkg/ledger/postproc/std"
 
 	// Activate the built-in BQL query functions; the engine registers
 	// none on its own, so these blank imports are load-bearing. std is

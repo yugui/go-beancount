@@ -1,0 +1,27 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "print",
+    srcs = [
+        "doc.go",
+        "plugin.go",
+    ],
+    importpath = "github.com/yugui/go-beancount/pkg/ledger/postproc/sprout/print",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/core/ast",
+        "//pkg/core/printer",
+        "//pkg/ledger/postproc",
+    ],
+)
+
+go_test(
+    name = "print_test",
+    srcs = ["plugin_test.go"],
+    embed = [":print"],
+    deps = [
+        "//pkg/core/ast",
+        "//pkg/ledger/postproc",
+        "@com_github_cockroachdb_apd_v3//:apd",
+    ],
+)

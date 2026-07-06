@@ -11,7 +11,7 @@
 //   - InitPlugin — a function of type func() error. Invoked after the
 //     Manifest check passes. Its responsibility is to register the
 //     plugin's [api.Plugin] implementation(s) via
-//     [github.com/yugui/go-beancount/pkg/ext/postproc.Register]. Returning
+//     [github.com/yugui/go-beancount/pkg/ledger/postproc.Register]. Returning
 //     a non-nil error aborts the load.
 //
 // Because Go plugins share the host process's runtime and linked
@@ -44,8 +44,8 @@
 //	import (
 //	    "context"
 //
-//	    "github.com/yugui/go-beancount/pkg/ext/postproc"
-//	    "github.com/yugui/go-beancount/pkg/ext/postproc/api"
+//	    "github.com/yugui/go-beancount/pkg/ledger/postproc"
+//	    "github.com/yugui/go-beancount/pkg/ledger/postproc"
 //	    "github.com/yugui/go-beancount/pkg/ext/goplug"
 //	)
 //

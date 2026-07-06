@@ -10,7 +10,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/yugui/go-beancount/pkg/core/ast"
 	"github.com/yugui/go-beancount/pkg/core/ast/asttest"
-	"github.com/yugui/go-beancount/pkg/ext/postproc/api"
+	"github.com/yugui/go-beancount/pkg/ledger/postproc"
 	"github.com/yugui/go-beancount/pkg/ledger/validation"
 	"github.com/yugui/go-beancount/pkg/ledger/validation/balance"
 )
@@ -36,7 +36,7 @@ func amtStr(t *testing.T, s, cur string) ast.Amount {
 }
 
 // seqOf adapts a slice of directives into an iter.Seq2[int, ast.Directive]
-// compatible with api.Input.Directives without allocating a full ast.Ledger.
+// compatible with postproc.Input.Directives without allocating a full ast.Ledger.
 func seqOf(directives []ast.Directive) iter.Seq2[int, ast.Directive] {
 	return func(yield func(int, ast.Directive) bool) {
 		for i, d := range directives {
@@ -48,7 +48,7 @@ func seqOf(directives []ast.Directive) iter.Seq2[int, ast.Directive] {
 }
 
 func TestPlugin_EmptyLedger(t *testing.T) {
-	res, err := balance.Apply(context.Background(), api.Input{})
+	res, err := balance.Apply(context.Background(), postproc.Input{})
 	if err != nil {
 		t.Fatalf("balance.Apply: unexpected error %v", err)
 	}
@@ -79,7 +79,7 @@ func TestPlugin_BalanceMatches(t *testing.T) {
 		Account: "Assets:Cash",
 		Amount:  amtInt(100, "USD"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{txn, bal})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{txn, bal})}
 	res, err := balance.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -111,7 +111,7 @@ func TestPlugin_BalanceMismatch(t *testing.T) {
 		Account: "Assets:Cash",
 		Amount:  amtStr(t, "101.00", "USD"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{txn, bal})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{txn, bal})}
 	res, err := balance.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -149,7 +149,7 @@ func TestPlugin_BalanceWithinTolerance(t *testing.T) {
 		Account: "Assets:Cash",
 		Amount:  amtStr(t, "100.00", "USD"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{txn, bal})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{txn, bal})}
 	res, err := balance.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -193,7 +193,7 @@ func TestPlugin_MultipleAccounts(t *testing.T) {
 		Account: "Income:Salary",
 		Amount:  amtInt(-150, "USD"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{txn1, txn2, balCash, balSalary})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{txn1, txn2, balCash, balSalary})}
 	res, err := balance.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -215,7 +215,7 @@ func TestPlugin_BalanceOnUnopenedAccount_NoError(t *testing.T) {
 			Account: "Assets:Cash",
 			Amount:  amtInt(0, "USD"),
 		}
-		in := api.Input{Directives: seqOf([]ast.Directive{bal})}
+		in := postproc.Input{Directives: seqOf([]ast.Directive{bal})}
 		res, err := balance.Apply(context.Background(), in)
 		if err != nil {
 			t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -231,7 +231,7 @@ func TestPlugin_BalanceOnUnopenedAccount_NoError(t *testing.T) {
 			Account: "Assets:Cash",
 			Amount:  amtInt(100, "USD"),
 		}
-		in := api.Input{Directives: seqOf([]ast.Directive{bal})}
+		in := postproc.Input{Directives: seqOf([]ast.Directive{bal})}
 		res, err := balance.Apply(context.Background(), in)
 		if err != nil {
 			t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -272,7 +272,7 @@ func TestPlugin_ExplicitTolerance(t *testing.T) {
 		Amount:    amtStr(t, "100.00", "USD"),
 		Tolerance: tol,
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{txn, bal})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{txn, bal})}
 	res, err := balance.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -287,7 +287,7 @@ func TestPlugin_ExplicitTolerance(t *testing.T) {
 func TestPlugin_CanceledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	_, err := balance.Apply(ctx, api.Input{})
+	_, err := balance.Apply(ctx, postproc.Input{})
 	if err == nil {
 		t.Fatalf("balance.Apply on canceled ctx returned nil error, want non-nil")
 	}
@@ -318,7 +318,7 @@ func TestPlugin_AutoPostingNotBookedReports(t *testing.T) {
 		Account: "Assets:Cash",
 		Amount:  amtInt(-100, "USD"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{txn, bal})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{txn, bal})}
 	res, err := balance.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -382,7 +382,7 @@ func TestPlugin_AutoPostingMultiCurrencyReports(t *testing.T) {
 		Account: "Assets:Cash",
 		Amount:  amtInt(0, "EUR"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{txn, balUSD, balZero})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{txn, balUSD, balZero})}
 	res, err := balance.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -448,7 +448,7 @@ func TestPlugin_MultipleAutoPostingsReport(t *testing.T) {
 		Account: "Assets:Cash",
 		Amount:  amtInt(-100, "USD"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{txn, balCashZero, balSavingsZero, balCashNonZero})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{txn, balCashZero, balSavingsZero, balCashNonZero})}
 	res, err := balance.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -501,7 +501,7 @@ func TestPlugin_BookedTransactionUpdatesInventory(t *testing.T) {
 		Account: "Assets:Cash",
 		Amount:  amtInt(-100, "USD"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{txn, bal})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{txn, bal})}
 	res, err := balance.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -541,7 +541,7 @@ func TestPlugin_BookedMultiCurrencyTransaction(t *testing.T) {
 		Account: "Assets:Cash",
 		Amount:  amtInt(-50, "EUR"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{txn, balUSD, balEUR})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{txn, balUSD, balEUR})}
 	res, err := balance.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -578,7 +578,7 @@ func TestPlugin_BookedMultiplePostings(t *testing.T) {
 		Account: "Assets:Savings",
 		Amount:  amtInt(-40, "USD"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{txn, balCash, balSavings})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{txn, balCash, balSavings})}
 	res, err := balance.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -621,7 +621,7 @@ func TestPlugin_ToleranceMultiplierZero(t *testing.T) {
 		Account: "Assets:Cash",
 		Amount:  amtStr(t, "100.00", "USD"),
 	}
-	in := api.Input{
+	in := postproc.Input{
 		Options:    asttest.MustOptions(t, map[string]string{"inferred_tolerance_multiplier": "0"}),
 		Directives: seqOf([]ast.Directive{txn, bal}),
 	}
@@ -676,7 +676,7 @@ func TestPlugin_ToleranceMultiplierRelaxed(t *testing.T) {
 			Account: "Assets:Cash",
 			Amount:  amtStr(t, "100.00", "USD"),
 		}
-		in := api.Input{Directives: seqOf([]ast.Directive{txn, bal})}
+		in := postproc.Input{Directives: seqOf([]ast.Directive{txn, bal})}
 		res, err := balance.Apply(context.Background(), in)
 		if err != nil {
 			t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -705,7 +705,7 @@ func TestPlugin_ToleranceMultiplierRelaxed(t *testing.T) {
 			Account: "Assets:Cash",
 			Amount:  amtStr(t, "100.00", "USD"),
 		}
-		in := api.Input{
+		in := postproc.Input{
 			Options:    asttest.MustOptions(t, map[string]string{"inferred_tolerance_multiplier": "2.0"}),
 			Directives: seqOf([]ast.Directive{txn, bal}),
 		}
@@ -745,7 +745,7 @@ func TestPlugin_BalanceAssertionDoubledFactor(t *testing.T) {
 			Account: "Assets:Position",
 			Amount:  amtStr(t, "-17.775", "LONGCCY"),
 		}
-		in := api.Input{Directives: seqOf([]ast.Directive{txn, bal})}
+		in := postproc.Input{Directives: seqOf([]ast.Directive{txn, bal})}
 		res, err := balance.Apply(context.Background(), in)
 		if err != nil {
 			t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -773,7 +773,7 @@ func TestPlugin_BalanceAssertionDoubledFactor(t *testing.T) {
 			Account: "Assets:Position",
 			Amount:  amtStr(t, "-17.775", "LONGCCY"),
 		}
-		in := api.Input{Directives: seqOf([]ast.Directive{txn, bal})}
+		in := postproc.Input{Directives: seqOf([]ast.Directive{txn, bal})}
 		res, err := balance.Apply(context.Background(), in)
 		if err != nil {
 			t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -813,7 +813,7 @@ func TestPlugin_ExplicitToleranceZero(t *testing.T) {
 			Amount:    amtStr(t, "100.00", "USD"),
 			Tolerance: tol,
 		}
-		in := api.Input{Directives: seqOf([]ast.Directive{txn, bal})}
+		in := postproc.Input{Directives: seqOf([]ast.Directive{txn, bal})}
 		res, err := balance.Apply(context.Background(), in)
 		if err != nil {
 			t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -843,7 +843,7 @@ func TestPlugin_ExplicitToleranceZero(t *testing.T) {
 			Amount:    amtStr(t, "100.000", "USD"),
 			Tolerance: tol,
 		}
-		in := api.Input{Directives: seqOf([]ast.Directive{txn, bal})}
+		in := postproc.Input{Directives: seqOf([]ast.Directive{txn, bal})}
 		res, err := balance.Apply(context.Background(), in)
 		if err != nil {
 			t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -897,7 +897,7 @@ func TestPlugin_MultiCurrencyIsolation(t *testing.T) {
 			Account: "Assets:Cash",
 			Amount:  amtInt(100, "USD"),
 		}
-		in := api.Input{Directives: seqOf([]ast.Directive{txnUSD, txnEUR, bal})}
+		in := postproc.Input{Directives: seqOf([]ast.Directive{txnUSD, txnEUR, bal})}
 		res, err := balance.Apply(context.Background(), in)
 		if err != nil {
 			t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -940,7 +940,7 @@ func TestPlugin_MultiCurrencyIsolation(t *testing.T) {
 			Account: "Assets:Cash",
 			Amount:  amtInt(999, "EUR"),
 		}
-		in := api.Input{Directives: seqOf([]ast.Directive{txnUSD, txnEUR, balUSD, balEUR})}
+		in := postproc.Input{Directives: seqOf([]ast.Directive{txnUSD, txnEUR, balUSD, balEUR})}
 		res, err := balance.Apply(context.Background(), in)
 		if err != nil {
 			t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -981,7 +981,7 @@ func TestPlugin_SubtreeAggregation(t *testing.T) {
 			Account: "Assets:A",
 			Amount:  amtInt(30, "USD"),
 		}
-		in := api.Input{Directives: seqOf([]ast.Directive{txn, bal})}
+		in := postproc.Input{Directives: seqOf([]ast.Directive{txn, bal})}
 		res, err := balance.Apply(context.Background(), in)
 		if err != nil {
 			t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -1011,7 +1011,7 @@ func TestPlugin_SubtreeAggregation(t *testing.T) {
 			Account: "Assets:A",
 			Amount:  amtStr(t, "10.1", "NAC"),
 		}
-		in := api.Input{Directives: seqOf([]ast.Directive{txn, bal})}
+		in := postproc.Input{Directives: seqOf([]ast.Directive{txn, bal})}
 		res, err := balance.Apply(context.Background(), in)
 		if err != nil {
 			t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -1041,7 +1041,7 @@ func TestPlugin_SubtreeAggregation(t *testing.T) {
 			Account: "Assets:A",
 			Amount:  amtInt(0, "USD"),
 		}
-		in := api.Input{Directives: seqOf([]ast.Directive{txn, balZero})}
+		in := postproc.Input{Directives: seqOf([]ast.Directive{txn, balZero})}
 		res, err := balance.Apply(context.Background(), in)
 		if err != nil {
 			t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -1072,7 +1072,7 @@ func TestPlugin_SubtreeAggregation(t *testing.T) {
 			Account: "Assets:A",
 			Amount:  amtInt(10, "USD"),
 		}
-		in := api.Input{Directives: seqOf([]ast.Directive{txn, bal})}
+		in := postproc.Input{Directives: seqOf([]ast.Directive{txn, bal})}
 		res, err := balance.Apply(context.Background(), in)
 		if err != nil {
 			t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -1116,7 +1116,7 @@ func TestPlugin_SubtreeAggregation(t *testing.T) {
 			Account: "Assets:A",
 			Amount:  amtInt(50, "EUR"),
 		}
-		in := api.Input{Directives: seqOf([]ast.Directive{txnUSD, txnEUR, balUSD, balEUR})}
+		in := postproc.Input{Directives: seqOf([]ast.Directive{txnUSD, txnEUR, balUSD, balEUR})}
 		res, err := balance.Apply(context.Background(), in)
 		if err != nil {
 			t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -1142,7 +1142,7 @@ func TestPlugin_SubtreeAggregation(t *testing.T) {
 			Account: "Assets:A:B",
 			Amount:  amtInt(50, "USD"),
 		}
-		in := api.Input{Directives: seqOf([]ast.Directive{txn, bal})}
+		in := postproc.Input{Directives: seqOf([]ast.Directive{txn, bal})}
 		res, err := balance.Apply(context.Background(), in)
 		if err != nil {
 			t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -1186,7 +1186,7 @@ func TestPlugin_DuplicateBalanceAssertion(t *testing.T) {
 			Account: "Assets:A",
 			Amount:  amtInt(101, "USD"),
 		}
-		in := api.Input{Directives: seqOf([]ast.Directive{txn, bal1, bal2})}
+		in := postproc.Input{Directives: seqOf([]ast.Directive{txn, bal1, bal2})}
 		res, err := balance.Apply(context.Background(), in)
 		if err != nil {
 			t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -1231,7 +1231,7 @@ func TestPlugin_DuplicateBalanceAssertion(t *testing.T) {
 			Account: "Assets:A",
 			Amount:  amtInt(100, "USD"),
 		}
-		in := api.Input{Directives: seqOf([]ast.Directive{txn, bal1, bal2})}
+		in := postproc.Input{Directives: seqOf([]ast.Directive{txn, bal1, bal2})}
 		res, err := balance.Apply(context.Background(), in)
 		if err != nil {
 			t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -1266,7 +1266,7 @@ func TestPlugin_DuplicateBalanceAssertion(t *testing.T) {
 			Account: "Assets:A",
 			Amount:  amtInt(101, "USD"),
 		}
-		in := api.Input{Directives: seqOf([]ast.Directive{txn, bal1, bal2})}
+		in := postproc.Input{Directives: seqOf([]ast.Directive{txn, bal1, bal2})}
 		res, err := balance.Apply(context.Background(), in)
 		if err != nil {
 			t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -1303,7 +1303,7 @@ func TestPlugin_DuplicateBalanceAssertion(t *testing.T) {
 			Account: "Assets:A",
 			Amount:  amtInt(100, "JPY"),
 		}
-		in := api.Input{Directives: seqOf([]ast.Directive{txn, balUSD, balJPY})}
+		in := postproc.Input{Directives: seqOf([]ast.Directive{txn, balUSD, balJPY})}
 		res, err := balance.Apply(context.Background(), in)
 		if err != nil {
 			t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -1344,7 +1344,7 @@ func TestPlugin_DuplicateBalanceAssertion(t *testing.T) {
 			Account: "Assets:A",
 			Amount:  amtInt(100, "USD"),
 		}
-		in := api.Input{Directives: seqOf([]ast.Directive{txn, bal1, bal2, bal3})}
+		in := postproc.Input{Directives: seqOf([]ast.Directive{txn, bal1, bal2, bal3})}
 		res, err := balance.Apply(context.Background(), in)
 		if err != nil {
 			t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -1404,7 +1404,7 @@ func TestPlugin_FailedAssertionRecordsResidual(t *testing.T) {
 		Account: "Assets:Cash",
 		Amount:  amtStr(t, "101.00", "USD"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{txn, bal})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{txn, bal})}
 	res, err := balance.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("balance.Apply: unexpected error %v", err)
@@ -1449,7 +1449,7 @@ func TestPlugin_PassingAssertionRecordsNoResidual(t *testing.T) {
 		Account: "Assets:Cash",
 		Amount:  amtInt(100, "USD"),
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{txn, bal})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{txn, bal})}
 	res, err := balance.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("balance.Apply: unexpected error %v", err)

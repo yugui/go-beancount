@@ -7,8 +7,7 @@ go_library(
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/core/ast",
-        "//pkg/ext/postproc",
-        "//pkg/ext/postproc/api",
+        "//pkg/ledger/postproc",
         "//pkg/ledger/validation",
         "@com_github_cockroachdb_apd_v3//:apd",
     ],
@@ -20,7 +19,7 @@ go_test(
     deps = [
         ":pad",
         "//pkg/core/ast",
-        "//pkg/ext/postproc/api",
+        "//pkg/ledger/postproc",
         "//pkg/ledger/validation",
         "@com_github_cockroachdb_apd_v3//:apd",
         "@com_github_google_go_cmp//cmp",

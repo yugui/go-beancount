@@ -1,4 +1,4 @@
-// Package pad implements the pad directive as an api.Plugin. It
+// Package pad implements the pad directive as a postproc.Plugin. It
 // consumes each *ast.Pad, pairs it with subsequent *ast.Balance
 // directives on the same account, and synthesizes padding
 // *ast.Transaction entries dated at the pad's own date that will make
@@ -36,7 +36,7 @@
 // Both approaches reach the same resolved/unresolved outcome.
 //
 // Importing this package has the side effect of registering Apply in
-// pkg/ext/postproc under the package's import path, so beancount
+// pkg/ledger/postproc under the package's import path, so beancount
 // `plugin "github.com/yugui/go-beancount/pkg/ledger/validation/pad"`
 // directives can activate it.
 package pad
@@ -49,8 +49,7 @@ import (
 
 	"github.com/cockroachdb/apd/v3"
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/ext/postproc"
-	"github.com/yugui/go-beancount/pkg/ext/postproc/api"
+	"github.com/yugui/go-beancount/pkg/ledger/postproc"
 	"github.com/yugui/go-beancount/pkg/ledger/validation"
 )
 
@@ -61,13 +60,13 @@ import (
 // CodeAutoPostingUnresolved diagnostic instead of being inferred.
 // Auto-posting resolution is owned by the booking pass that runs
 // before validation.
-func Apply(ctx context.Context, in api.Input) (api.Result, error) {
+func Apply(ctx context.Context, in postproc.Input) (postproc.Result, error) {
 	if err := ctx.Err(); err != nil {
-		return api.Result{}, err
+		return postproc.Result{}, err
 	}
 
 	if in.Directives == nil {
-		return api.Result{}, nil
+		return postproc.Result{}, nil
 	}
 
 	var diags []ast.Diagnostic
@@ -143,7 +142,7 @@ func Apply(ctx context.Context, in api.Input) (api.Result, error) {
 	// Returning Directives=nil signals the runner to preserve the
 	// input verbatim, matching the documented convention.
 	if len(synth) == 0 {
-		return api.Result{Diagnostics: diags}, nil
+		return postproc.Result{Diagnostics: diags}, nil
 	}
 
 	// Build the output slice: keep every original directive in place
@@ -160,14 +159,14 @@ func Apply(ctx context.Context, in api.Input) (api.Result, error) {
 			out = append(out, tx)
 		}
 	}
-	return api.Result{Directives: out, Diagnostics: diags}, nil
+	return postproc.Result{Directives: out, Diagnostics: diags}, nil
 }
 
 // init registers Apply in the global registry so that, once this
 // package is imported, a beancount `plugin "..."` directive can
 // activate it by name.
 func init() {
-	postproc.Register("github.com/yugui/go-beancount/pkg/ledger/validation/pad", api.PluginFunc(Apply))
+	postproc.Register("github.com/yugui/go-beancount/pkg/ledger/validation/pad", postproc.PluginFunc(Apply))
 }
 
 // balanceKey identifies a running balance bucket by (account, currency).

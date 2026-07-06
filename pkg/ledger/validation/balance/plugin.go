@@ -1,5 +1,5 @@
-// Package balance implements the balance-assertion check as an
-// api.Plugin. It mirrors upstream beancount's ops/balance.py: walk
+// Package balance implements the balance-assertion check as a
+// postproc.Plugin. It mirrors upstream beancount's ops/balance.py: walk
 // directives in canonical order, maintain a per-(account, currency)
 // running balance from every *ast.Transaction's postings, and verify
 // each *ast.Balance directive against the running balance at its
@@ -34,7 +34,7 @@
 // [ast.Account.Covers].
 //
 // Importing this package has the side effect of registering Apply in
-// pkg/ext/postproc under the package's import path, so beancount
+// pkg/ledger/postproc under the package's import path, so beancount
 // `plugin "github.com/yugui/go-beancount/pkg/ledger/validation/balance"`
 // directives can activate it.
 package balance
@@ -46,8 +46,7 @@ import (
 
 	"github.com/cockroachdb/apd/v3"
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/ext/postproc"
-	"github.com/yugui/go-beancount/pkg/ext/postproc/api"
+	"github.com/yugui/go-beancount/pkg/ledger/postproc"
 	"github.com/yugui/go-beancount/pkg/ledger/validation"
 	"github.com/yugui/go-beancount/pkg/ledger/validation/tolerance"
 )
@@ -63,13 +62,13 @@ import (
 //
 // Expects booked AST: postings without an Amount yield a
 // CodeAutoPostingUnresolved diagnostic instead of being inferred.
-func Apply(ctx context.Context, in api.Input) (api.Result, error) {
+func Apply(ctx context.Context, in postproc.Input) (postproc.Result, error) {
 	if err := ctx.Err(); err != nil {
-		return api.Result{}, err
+		return postproc.Result{}, err
 	}
 
 	if in.Directives == nil {
-		return api.Result{}, nil
+		return postproc.Result{}, nil
 	}
 
 	balances := map[balanceKey]*apd.Decimal{}
@@ -94,16 +93,16 @@ func Apply(ctx context.Context, in api.Input) (api.Result, error) {
 	}
 
 	if !changed {
-		return api.Result{Diagnostics: diags}, nil
+		return postproc.Result{Diagnostics: diags}, nil
 	}
-	return api.Result{Directives: dirs, Diagnostics: diags}, nil
+	return postproc.Result{Directives: dirs, Diagnostics: diags}, nil
 }
 
 // init registers Apply in the global registry so that, once this
 // package is imported, a beancount `plugin "..."` directive can
 // activate it by name.
 func init() {
-	postproc.Register("github.com/yugui/go-beancount/pkg/ledger/validation/balance", api.PluginFunc(Apply))
+	postproc.Register("github.com/yugui/go-beancount/pkg/ledger/validation/balance", postproc.PluginFunc(Apply))
 }
 
 // balanceKey identifies a running balance bucket by (account, currency).

@@ -39,10 +39,10 @@
 //	ctx := context.Background()
 //
 //	var diags []ast.Diagnostic
-//	for _, apply := range []func(context.Context, api.Input) (api.Result, error){
+//	for _, apply := range []func(context.Context, postproc.Input) (postproc.Result, error){
 //		pad.Apply, balance.Apply, validations.Apply,
 //	} {
-//		res, err := apply(ctx, api.Input{
+//		res, err := apply(ctx, postproc.Input{
 //			Directives: ledger.All(),
 //			Options:    ledger.Options,
 //		})

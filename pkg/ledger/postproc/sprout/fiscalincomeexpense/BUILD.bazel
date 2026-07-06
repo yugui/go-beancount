@@ -1,0 +1,29 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "fiscalincomeexpense",
+    srcs = [
+        "doc.go",
+        "plugin.go",
+    ],
+    importpath = "github.com/yugui/go-beancount/pkg/ledger/postproc/sprout/fiscalincomeexpense",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/core/ast",
+        "//pkg/ledger/postproc",
+        "@com_github_cockroachdb_apd_v3//:apd",
+    ],
+)
+
+go_test(
+    name = "fiscalincomeexpense_test",
+    srcs = ["plugin_test.go"],
+    embed = [":fiscalincomeexpense"],
+    deps = [
+        "//pkg/core/ast",
+        "//pkg/ledger/postproc",
+        "@com_github_cockroachdb_apd_v3//:apd",
+        "@com_github_google_go_cmp//cmp",
+        "@com_github_google_go_cmp//cmp/cmpopts",
+    ],
+)

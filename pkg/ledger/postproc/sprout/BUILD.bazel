@@ -1,0 +1,20 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "sprout",
+    srcs = ["doc.go"],
+    importpath = "github.com/yugui/go-beancount/pkg/ledger/postproc/sprout",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/ledger/postproc/sprout/checkmetadata",
+        "//pkg/ledger/postproc/sprout/commoditypattern",
+        "//pkg/ledger/postproc/sprout/comprehensivebalance",
+        "//pkg/ledger/postproc/sprout/fiscalincomeexpense",
+        "//pkg/ledger/postproc/sprout/infermetadata",
+        "//pkg/ledger/postproc/sprout/inheritmetadata",
+        "//pkg/ledger/postproc/sprout/leafonly",
+        "//pkg/ledger/postproc/sprout/pricecompletion",
+        "//pkg/ledger/postproc/sprout/print",
+        "//pkg/ledger/postproc/sprout/tradingvalidation",
+    ],
+)

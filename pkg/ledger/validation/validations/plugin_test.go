@@ -9,7 +9,7 @@ import (
 	"github.com/cockroachdb/apd/v3"
 	"github.com/google/go-cmp/cmp"
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/ext/postproc/api"
+	"github.com/yugui/go-beancount/pkg/ledger/postproc"
 	"github.com/yugui/go-beancount/pkg/ledger/validation/validations"
 )
 
@@ -21,7 +21,7 @@ func amtInt(n int64, currency string) ast.Amount {
 }
 
 // seqOf adapts a slice of directives into an iter.Seq2[int, ast.Directive]
-// compatible with api.Input.Directives without allocating a full ast.Ledger.
+// compatible with postproc.Input.Directives without allocating a full ast.Ledger.
 func seqOf(directives []ast.Directive) iter.Seq2[int, ast.Directive] {
 	return func(yield func(int, ast.Directive) bool) {
 		for i, d := range directives {
@@ -33,7 +33,7 @@ func seqOf(directives []ast.Directive) iter.Seq2[int, ast.Directive] {
 }
 
 func TestPlugin_EmptyLedger(t *testing.T) {
-	res, err := validations.Apply(context.Background(), api.Input{})
+	res, err := validations.Apply(context.Background(), postproc.Input{})
 	if err != nil {
 		t.Fatalf("validations.Apply: unexpected error %v", err)
 	}
@@ -50,7 +50,7 @@ func TestPlugin_NoValidatorsNoErrors(t *testing.T) {
 		Date:    time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC),
 		Account: "Assets:Cash",
 	}
-	in := api.Input{
+	in := postproc.Input{
 		Directives: seqOf([]ast.Directive{open}),
 	}
 	res, err := validations.Apply(context.Background(), in)
@@ -75,7 +75,7 @@ func TestPlugin_DuplicateOpen(t *testing.T) {
 		Account: "Assets:Cash",
 		Span:    ast.Span{Start: ast.Position{Filename: "l.beancount", Line: 2, Offset: 40}},
 	}
-	in := api.Input{
+	in := postproc.Input{
 		Directives: seqOf([]ast.Directive{d1, d2}),
 	}
 	res, err := validations.Apply(context.Background(), in)
@@ -106,7 +106,7 @@ func TestPlugin_ReferenceBeforeOpen(t *testing.T) {
 		Account: "Assets:Cash",
 		Span:    ast.Span{Start: ast.Position{Line: 2, Offset: 30}},
 	}
-	in := api.Input{
+	in := postproc.Input{
 		Directives: seqOf([]ast.Directive{open, bal}),
 	}
 	res, err := validations.Apply(context.Background(), in)
@@ -131,7 +131,7 @@ func TestPlugin_ReferenceOnUnopenedAccount(t *testing.T) {
 		Account: "Assets:Cash",
 		Span:    ast.Span{Start: ast.Position{Line: 1}},
 	}
-	in := api.Input{
+	in := postproc.Input{
 		Directives: seqOf([]ast.Directive{bal}),
 	}
 	res, err := validations.Apply(context.Background(), in)
@@ -152,7 +152,7 @@ func TestPlugin_ReferenceOnUnopenedAccount(t *testing.T) {
 func TestPlugin_CanceledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	_, err := validations.Apply(ctx, api.Input{})
+	_, err := validations.Apply(ctx, postproc.Input{})
 	if err == nil {
 		t.Fatalf("validations.Apply on canceled ctx returned nil error, want non-nil")
 	}
@@ -185,7 +185,7 @@ func TestPlugin_CurrencyNotAllowed(t *testing.T) {
 			{Account: "Income:Salary", Amount: &eurNeg, Span: ast.Span{Start: ast.Position{Line: 5}}},
 		},
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{open1, open2, txn})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{open1, open2, txn})}
 	res, err := validations.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("validations.Apply: unexpected error %v", err)
@@ -225,7 +225,7 @@ func TestPlugin_UnbalancedTransaction(t *testing.T) {
 			{Account: "Expenses:Food", Amount: &neg},
 		},
 	}
-	in := api.Input{Directives: seqOf([]ast.Directive{open1, open2, txn})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{open1, open2, txn})}
 	res, err := validations.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("validations.Apply: unexpected error %v", err)
@@ -308,7 +308,7 @@ func TestPlugin_AllFourValidatorsInterleave(t *testing.T) {
 		Span:    ast.Span{Start: ast.Position{Line: 6}},
 	}
 
-	in := api.Input{Directives: seqOf([]ast.Directive{openA1, openA2, openB, txnCur, txnUnb, note})}
+	in := postproc.Input{Directives: seqOf([]ast.Directive{openA1, openA2, openB, txnCur, txnUnb, note})}
 	res, err := validations.Apply(context.Background(), in)
 	if err != nil {
 		t.Fatalf("validations.Apply: unexpected error %v", err)

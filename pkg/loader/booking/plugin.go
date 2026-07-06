@@ -31,8 +31,8 @@ import (
 	"context"
 
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/ext/postproc/api"
 	"github.com/yugui/go-beancount/pkg/ledger/inventory"
+	"github.com/yugui/go-beancount/pkg/ledger/postproc"
 )
 
 // Apply runs the booking pass over the input directives and returns
@@ -47,19 +47,19 @@ import (
 // error from [inventory.Reducer.Walk]) instead clears the partial
 // state and reports only an [inventory.CodeInternalError] Diagnostic;
 // see the package doc for the rationale.
-func Apply(ctx context.Context, in api.Input) (api.Result, error) {
+func Apply(ctx context.Context, in postproc.Input) (postproc.Result, error) {
 	if err := ctx.Err(); err != nil {
-		return api.Result{}, err
+		return postproc.Result{}, err
 	}
 	if in.Directives == nil {
-		return api.Result{}, nil
+		return postproc.Result{}, nil
 	}
 
 	booked, diags, err := inventory.NewReducerWithOptions(in.Directives, in.Options).Walk(nil)
 	return assembleResult(booked, diags, err), nil
 }
 
-// assembleResult shapes the booking adapter's [api.Result] from the
+// assembleResult shapes the booking adapter's [postproc.Result] from the
 // reducer's three-way [inventory.Reducer.Walk] return.
 //
 // In the no-error path the partial outputs pass through verbatim. On
@@ -77,9 +77,9 @@ func Apply(ctx context.Context, in api.Input) (api.Result, error) {
 // violations or apd arithmetic that valid grammar inputs cannot
 // trigger; the public Apply API offers no realistic way to exercise
 // the system-error branch.
-func assembleResult(booked []ast.Directive, diags []ast.Diagnostic, err error) api.Result {
+func assembleResult(booked []ast.Directive, diags []ast.Diagnostic, err error) postproc.Result {
 	if err != nil {
-		return api.Result{
+		return postproc.Result{
 			Directives: []ast.Directive{},
 			Diagnostics: []ast.Diagnostic{{
 				Code:    inventory.CodeInternalError,
@@ -87,5 +87,5 @@ func assembleResult(booked []ast.Directive, diags []ast.Diagnostic, err error) a
 			}},
 		}
 	}
-	return api.Result{Directives: booked, Diagnostics: diags}
+	return postproc.Result{Directives: booked, Diagnostics: diags}
 }
