@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/quote/api"
+	"github.com/yugui/go-beancount/pkg/quote/source"
 	"github.com/yugui/go-beancount/pkg/quote/sourceutil"
 )
 
@@ -22,7 +22,7 @@ import (
 // pkg/quote/sourceutil.SplitRange.
 type unit struct {
 	// req is the original PriceRequest the unit tracks.
-	req api.PriceRequest
+	req source.PriceRequest
 	// depth is the index into req.Sources currently being attempted
 	// (i.e. the "level" the unit will join in the next round).
 	depth int
@@ -38,11 +38,11 @@ type unit struct {
 // plan describes the single batched source call dispatchSource will
 // issue for one (level, source) pair. invoke calls the appropriate
 // Quote* method on the source with the time arguments captured at
-// plan-creation time; mode is the api.Mode reported in the
+// plan-creation time; mode is the source.Mode reported in the
 // EventCallStart / EventCallDone event pair surrounding the call.
 type plan struct {
-	mode   api.Mode
-	invoke func(ctx context.Context, queries []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error)
+	mode   source.Mode
+	invoke func(ctx context.Context, queries []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error)
 }
 
 // planCallFunc is the per-mode strategy that picks which source
@@ -55,32 +55,32 @@ type plan struct {
 //
 // The second return is false when no method on the source can serve
 // the planner's mode (mode-unsupported diagnostic territory).
-type planCallFunc func(src api.Source, cfg *runConfig) (plan, bool)
+type planCallFunc func(src source.Source, cfg *runConfig) (plan, bool)
 
 // latestPlanner is the planCallFunc used by FetchLatest. It tries
 // each sub-interface in priority order: LatestSource > AtSource(now)
 // > RangeSource(now-1d, now+1d).
-func latestPlanner(src api.Source, cfg *runConfig) (plan, bool) {
-	if l, ok := src.(api.LatestSource); ok {
+func latestPlanner(src source.Source, cfg *runConfig) (plan, bool) {
+	if l, ok := src.(source.LatestSource); ok {
 		return plan{
-			mode: api.ModeLatest,
-			invoke: func(ctx context.Context, qs []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+			mode: source.ModeLatest,
+			invoke: func(ctx context.Context, qs []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 				return l.QuoteLatest(ctx, qs)
 			},
 		}, true
 	}
-	if a, ok := src.(api.AtSource); ok {
+	if a, ok := src.(source.AtSource); ok {
 		return plan{
-			mode: api.ModeAt,
-			invoke: func(ctx context.Context, qs []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+			mode: source.ModeAt,
+			invoke: func(ctx context.Context, qs []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 				return a.QuoteAt(ctx, qs, cfg.now())
 			},
 		}, true
 	}
-	if r, ok := src.(api.RangeSource); ok {
+	if r, ok := src.(source.RangeSource); ok {
 		return plan{
-			mode: api.ModeRange,
-			invoke: func(ctx context.Context, qs []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+			mode: source.ModeRange,
+			invoke: func(ctx context.Context, qs []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 				now := cfg.now()
 				return r.QuoteRange(ctx, qs, now.AddDate(0, 0, -1), now.AddDate(0, 0, 1))
 			},
@@ -94,29 +94,29 @@ func latestPlanner(src api.Source, cfg *runConfig) (plan, bool) {
 // AtSource(at) > RangeSource(at, at+1d) > LatestSource (only when
 // cfg.now() ∈ [at, at+1d)).
 func atPlanner(at time.Time) planCallFunc {
-	return func(src api.Source, cfg *runConfig) (plan, bool) {
-		if a, ok := src.(api.AtSource); ok {
+	return func(src source.Source, cfg *runConfig) (plan, bool) {
+		if a, ok := src.(source.AtSource); ok {
 			return plan{
-				mode: api.ModeAt,
-				invoke: func(ctx context.Context, qs []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+				mode: source.ModeAt,
+				invoke: func(ctx context.Context, qs []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 					return a.QuoteAt(ctx, qs, at)
 				},
 			}, true
 		}
-		if r, ok := src.(api.RangeSource); ok {
+		if r, ok := src.(source.RangeSource); ok {
 			return plan{
-				mode: api.ModeRange,
-				invoke: func(ctx context.Context, qs []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+				mode: source.ModeRange,
+				invoke: func(ctx context.Context, qs []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 					return r.QuoteRange(ctx, qs, at, at.AddDate(0, 0, 1))
 				},
 			}, true
 		}
-		if l, ok := src.(api.LatestSource); ok {
+		if l, ok := src.(source.LatestSource); ok {
 			now := cfg.now()
 			if !now.Before(at) && now.Before(at.AddDate(0, 0, 1)) {
 				return plan{
-					mode: api.ModeLatest,
-					invoke: func(ctx context.Context, qs []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+					mode: source.ModeLatest,
+					invoke: func(ctx context.Context, qs []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 						return l.QuoteLatest(ctx, qs)
 					},
 				}, true
@@ -132,30 +132,30 @@ func atPlanner(at time.Time) planCallFunc {
 // sourceutil.DateRangeIter (Calendar=AllDays) > LatestSource (only
 // when cfg.now() ∈ [start, end)).
 func rangePlanner(start, end time.Time) planCallFunc {
-	return func(src api.Source, cfg *runConfig) (plan, bool) {
-		if r, ok := src.(api.RangeSource); ok {
+	return func(src source.Source, cfg *runConfig) (plan, bool) {
+		if r, ok := src.(source.RangeSource); ok {
 			return plan{
-				mode: api.ModeRange,
-				invoke: func(ctx context.Context, qs []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+				mode: source.ModeRange,
+				invoke: func(ctx context.Context, qs []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 					return r.QuoteRange(ctx, qs, start, end)
 				},
 			}, true
 		}
-		if a, ok := src.(api.AtSource); ok {
+		if a, ok := src.(source.AtSource); ok {
 			wrapped := sourceutil.DateRangeIter(a, sourceutil.AllDays)
 			return plan{
-				mode: api.ModeRange,
-				invoke: func(ctx context.Context, qs []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+				mode: source.ModeRange,
+				invoke: func(ctx context.Context, qs []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 					return wrapped.QuoteRange(ctx, qs, start, end)
 				},
 			}, true
 		}
-		if l, ok := src.(api.LatestSource); ok {
+		if l, ok := src.(source.LatestSource); ok {
 			now := cfg.now()
 			if !now.Before(start) && now.Before(end) {
 				return plan{
-					mode: api.ModeLatest,
-					invoke: func(ctx context.Context, qs []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+					mode: source.ModeLatest,
+					invoke: func(ctx context.Context, qs []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 						return l.QuoteLatest(ctx, qs)
 					},
 				}, true
@@ -171,7 +171,7 @@ func rangePlanner(start, end time.Time) planCallFunc {
 // the final result so the cache decorator can capitalise on them.
 func attribute(prices []ast.Price, units []*unit) {
 	for _, price := range prices {
-		pair := api.Pair{Commodity: price.Commodity, QuoteCurrency: price.Amount.Currency}
+		pair := source.Pair{Commodity: price.Commodity, QuoteCurrency: price.Amount.Currency}
 		for _, u := range units {
 			if u.req.Pair == pair {
 				u.got = true
@@ -235,7 +235,7 @@ func runUnderSemaphore(
 // []unit} grouping, the per-source dispatch goroutines, and the
 // cross-source concurrency semaphore. The mode-specific demotion logic
 // lives in planner; runFetch is mode-agnostic.
-func runFetch(ctx context.Context, reg Registry, requests []api.PriceRequest, planner planCallFunc, cfg *runConfig) ([]ast.Price, []ast.Diagnostic, error) {
+func runFetch(ctx context.Context, reg source.Registry, requests []source.PriceRequest, planner planCallFunc, cfg *runConfig) ([]ast.Price, []ast.Diagnostic, error) {
 	if len(requests) == 0 {
 		return nil, nil, ErrZeroPrices
 	}
@@ -333,7 +333,7 @@ func runFetch(ctx context.Context, reg Registry, requests []api.PriceRequest, pl
 // is the source author's responsibility.
 func dispatchSource(
 	ctx context.Context,
-	reg Registry,
+	reg source.Registry,
 	planner planCallFunc,
 	cfg *runConfig,
 	level int,
@@ -370,13 +370,13 @@ func dispatchSource(
 
 	// Each unit contributes one query, with the symbol from its
 	// currently-active SourceRef (u.depth is stable within a level).
-	queries := make([]api.SourceQuery, 0, len(units))
+	queries := make([]source.SourceQuery, 0, len(units))
 	for _, u := range units {
-		queries = append(queries, api.SourceQuery{Pair: u.req.Pair, Symbol: u.req.Sources[u.depth].Symbol})
+		queries = append(queries, source.SourceQuery{Pair: u.req.Pair, Symbol: u.req.Sources[u.depth].Symbol})
 	}
 	// For event reporting, when there is a single query in the batch,
 	// populate Pair/Symbol; otherwise leave them zero.
-	var pair api.Pair
+	var pair source.Pair
 	var sym string
 	if len(units) == 1 {
 		pair = units[0].req.Pair

@@ -1,4 +1,4 @@
-package api
+package env
 
 import (
 	"github.com/yugui/go-beancount/pkg/query/price"

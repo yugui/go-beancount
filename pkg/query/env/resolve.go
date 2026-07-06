@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/yugui/go-beancount/pkg/query/api"
 	"github.com/yugui/go-beancount/pkg/query/types"
 )
 
@@ -42,11 +41,11 @@ var widenings = map[types.Type][]types.Type{
 // wrapping [ErrAmbiguous] when two viable candidates tie on widening count,
 // and an error wrapping [ErrNoOverload] when the name is unknown or no
 // candidate matches the arity and types.
-func Resolve(name string, argTypes []types.Type) (api.Function, error) {
+func Resolve(name string, argTypes []types.Type) (Function, error) {
 	candidates := overloads(name)
 
 	var (
-		best      api.Function
+		best      Function
 		bestCost  int
 		bestFound bool
 		ambiguous bool
@@ -72,11 +71,11 @@ func Resolve(name string, argTypes []types.Type) (api.Function, error) {
 
 	switch {
 	case ambiguous:
-		return api.Function{}, fmt.Errorf("%w for %s", ErrAmbiguous, formatCall(name, argTypes))
+		return Function{}, fmt.Errorf("%w for %s", ErrAmbiguous, formatCall(name, argTypes))
 	case bestFound:
 		return best, nil
 	default:
-		return api.Function{}, fmt.Errorf("%w for %s", ErrNoOverload, formatCall(name, argTypes))
+		return Function{}, fmt.Errorf("%w for %s", ErrNoOverload, formatCall(name, argTypes))
 	}
 }
 

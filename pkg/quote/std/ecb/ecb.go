@@ -11,8 +11,7 @@ import (
 
 	"github.com/cockroachdb/apd/v3"
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/quote"
-	"github.com/yugui/go-beancount/pkg/quote/api"
+	"github.com/yugui/go-beancount/pkg/quote/source"
 	"github.com/yugui/go-beancount/pkg/quote/sourceutil"
 )
 
@@ -51,7 +50,7 @@ const ecbBaseCurrency = "EUR"
 // empty Symbol is the ISO currency code that will be looked up in
 // the feed.
 //
-// Source satisfies api.LatestSource, api.AtSource, and api.RangeSource:
+// Source satisfies source.LatestSource, source.AtSource, and source.RangeSource:
 // the three feed files cover all three time-shape axes, and a single
 // XML download already contains every currency for every covered
 // date, so the source naturally serves any mix of pair queries in
@@ -94,7 +93,7 @@ type Source struct {
 // init registers the package-level Source value under the name "ecb"
 // when this package is imported.
 func init() {
-	quote.Register("ecb", &Source{})
+	source.Register("ecb", &Source{})
 }
 
 // Name returns the registry name of this source ("ecb").
@@ -113,7 +112,7 @@ func (s *Source) quoteCache() *sourceutil.QuoteCache[*apd.Decimal] {
 
 // resolveCcy returns the ISO currency code that a SourceQuery looks
 // up in the feed. Empty Symbol falls back to Pair.QuoteCurrency.
-func resolveCcy(sq api.SourceQuery) string {
+func resolveCcy(sq source.SourceQuery) string {
 	if sq.Symbol != "" {
 		return sq.Symbol
 	}
@@ -123,7 +122,7 @@ func resolveCcy(sq api.SourceQuery) string {
 // QuoteLatest returns prices from the daily feed. A successful parse
 // records the publication date alongside the rates; subsequent calls
 // skip the network if every requested pair is already cached.
-func (s *Source) QuoteLatest(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+func (s *Source) QuoteLatest(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 	wanted, diags := classify(q)
 	if len(wanted) == 0 {
 		return nil, diags, nil
@@ -133,7 +132,7 @@ func (s *Source) QuoteLatest(ctx context.Context, q []api.SourceQuery) ([]ast.Pr
 	latestDate := s.observedLatestDate()
 
 	hits := make([]ast.Price, 0, len(wanted))
-	var missing []api.SourceQuery
+	var missing []source.SourceQuery
 	if !latestDate.IsZero() {
 		for _, sq := range wanted {
 			ccy := resolveCcy(sq)
@@ -184,7 +183,7 @@ func (s *Source) observedLatestDate() time.Time {
 // QuoteAt returns prices for a specific calendar date. The 90-day feed
 // is used when at is within the last 90 days of s.now(); otherwise the
 // full historical feed is used.
-func (s *Source) QuoteAt(ctx context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (s *Source) QuoteAt(ctx context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	wanted, diags := classify(q)
 	if len(wanted) == 0 {
 		return nil, diags, nil
@@ -198,7 +197,7 @@ func (s *Source) QuoteAt(ctx context.Context, q []api.SourceQuery, at time.Time)
 	atUTC := normaliseDay(at)
 
 	hits := make([]ast.Price, 0, len(wanted))
-	var missing []api.SourceQuery
+	var missing []source.SourceQuery
 	for _, sq := range wanted {
 		ccy := resolveCcy(sq)
 		// QC dimension is always "EUR": ECB publishes
@@ -246,7 +245,7 @@ func (s *Source) QuoteAt(ctx context.Context, q []api.SourceQuery, at time.Time)
 // day caching (fetch only the missing days) is intentionally out of
 // scope — the ECB feed file already covers many days in one download
 // so a full-window refetch costs little.
-func (s *Source) QuoteRange(ctx context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (s *Source) QuoteRange(ctx context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	wanted, diags := classify(q)
 	if len(wanted) == 0 {
 		return nil, diags, nil
@@ -379,8 +378,8 @@ func (s *Source) populateCache(env *envelope) []ast.Diagnostic {
 // serve and a slice of quote-source-mismatch diagnostics for any
 // non-EUR base. Returned slice elements preserve input order among
 // EUR-base queries.
-func classify(q []api.SourceQuery) ([]api.SourceQuery, []ast.Diagnostic) {
-	var wanted []api.SourceQuery
+func classify(q []source.SourceQuery) ([]source.SourceQuery, []ast.Diagnostic) {
+	var wanted []source.SourceQuery
 	var diags []ast.Diagnostic
 	for _, sq := range q {
 		if sq.Pair.Commodity != "EUR" {
@@ -501,7 +500,7 @@ func normaliseDay(t time.Time) time.Time {
 // pickAllDates applies the latest-shape projection: for each date
 // present in the envelope, every wanted pair contributes one Price.
 // In practice the daily feed contains exactly one date.
-func pickAllDates(env *envelope, wanted []api.SourceQuery) ([]ast.Price, []ast.Diagnostic) {
+func pickAllDates(env *envelope, wanted []source.SourceQuery) ([]ast.Price, []ast.Diagnostic) {
 	var prices []ast.Price
 	var diags []ast.Diagnostic
 	for _, day := range env.Cube.Days {
@@ -526,7 +525,7 @@ func pickAllDates(env *envelope, wanted []api.SourceQuery) ([]ast.Price, []ast.D
 // per-pair diagnostic is emitted: ECB does not publish on weekends or
 // holidays, and the orchestrator's no-result handling is the right
 // place to surface that).
-func pickOnDate(env *envelope, wanted []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic) {
+func pickOnDate(env *envelope, wanted []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic) {
 	target := at.Format("2006-01-02")
 	for _, day := range env.Cube.Days {
 		if day.Time != target {
@@ -539,7 +538,7 @@ func pickOnDate(env *envelope, wanted []api.SourceQuery, at time.Time) ([]ast.Pr
 
 // pickInRange selects every day inside [start, end) and projects each
 // onto the wanted queries.
-func pickInRange(env *envelope, wanted []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic) {
+func pickInRange(env *envelope, wanted []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic) {
 	var prices []ast.Price
 	var diags []ast.Diagnostic
 	for _, day := range env.Cube.Days {
@@ -568,7 +567,7 @@ func pickInRange(env *envelope, wanted []api.SourceQuery, start, end time.Time) 
 // missing entry is indistinguishable in the feed from "ECB does not
 // publish that pair", and surfacing one diagnostic per absent day in
 // a multi-day range would drown the output.
-func projectDay(day dayCube, ts time.Time, wanted []api.SourceQuery) ([]ast.Price, []ast.Diagnostic) {
+func projectDay(day dayCube, ts time.Time, wanted []source.SourceQuery) ([]ast.Price, []ast.Diagnostic) {
 	// Build a small map from currency to rate string. Rebuilding per
 	// call avoids any cross-call state and keeps the source
 	// goroutine-safe; the map is tiny (~30 currencies).

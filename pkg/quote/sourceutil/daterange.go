@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/quote/api"
+	"github.com/yugui/go-beancount/pkg/quote/source"
 )
 
 // Calendar reports which dates a source emits prices for. The default
@@ -40,18 +40,18 @@ var AllDays Calendar = allDays{}
 // sources whose underlying market is closed on weekends.
 var WeekdaysOnly Calendar = weekdaysOnly{}
 
-// DateRangeIter lifts an api.AtSource into an api.RangeSource by
+// DateRangeIter lifts a source.AtSource into a source.RangeSource by
 // iterating dates within the half-open interval [start, end) and
 // invoking the wrapped source's QuoteAt for each date the Calendar
 // includes. Output prices are returned in date-ascending order;
 // per-date diagnostics are concatenated in the same order.
 //
-// The returned source satisfies api.RangeSource (and api.AtSource,
+// The returned source satisfies source.RangeSource (and source.AtSource,
 // since QuoteAt simply delegates to the wrapped source). Stack with
 // Concurrency to bound the number of parallel per-date calls; by
 // itself this decorator iterates dates serially, which is the safe
 // default for sources with strict rate limits.
-func DateRangeIter(s api.AtSource, cal Calendar) api.RangeSource {
+func DateRangeIter(s source.AtSource, cal Calendar) source.RangeSource {
 	if cal == nil {
 		cal = AllDays
 	}
@@ -59,17 +59,17 @@ func DateRangeIter(s api.AtSource, cal Calendar) api.RangeSource {
 }
 
 type dateRangeIter struct {
-	at  api.AtSource
+	at  source.AtSource
 	cal Calendar
 }
 
 func (d *dateRangeIter) Name() string { return d.at.Name() }
 
-func (d *dateRangeIter) QuoteAt(ctx context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (d *dateRangeIter) QuoteAt(ctx context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return d.at.QuoteAt(ctx, q, at)
 }
 
-func (d *dateRangeIter) QuoteRange(ctx context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (d *dateRangeIter) QuoteRange(ctx context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	var prices []ast.Price
 	var diags []ast.Diagnostic
 	// Normalise to calendar-day stepping at 0:00 UTC of start.

@@ -1,25 +1,24 @@
 package std
 
 import (
-	"github.com/yugui/go-beancount/pkg/query/api"
 	"github.com/yugui/go-beancount/pkg/query/env"
 	"github.com/yugui/go-beancount/pkg/query/types"
 )
 
 func init() {
-	env.Register(api.Function{
+	env.Register(env.Function{
 		Name:   "getitem",
 		In:     []types.Type{types.DictType, types.String},
 		Out:    types.Invalid,
-		Flavor: api.ScalarFlavor,
-		Scalar: api.Pure(getitem),
+		Flavor: env.ScalarFlavor,
+		Scalar: env.Pure(getitem),
 	})
-	env.Register(api.Function{
+	env.Register(env.Function{
 		Name:   "getitem",
 		In:     []types.Type{types.DictType, types.String, types.String},
 		Out:    types.Invalid,
-		Flavor: api.ScalarFlavor,
-		Scalar: api.Pure(getitem),
+		Flavor: env.ScalarFlavor,
+		Scalar: env.Pure(getitem),
 	})
 }
 

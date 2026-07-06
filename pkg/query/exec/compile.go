@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/query/api"
 	"github.com/yugui/go-beancount/pkg/query/env"
 	"github.com/yugui/go-beancount/pkg/query/parser"
 	"github.com/yugui/go-beancount/pkg/query/price"
@@ -663,7 +662,7 @@ func (c *compiler) compileCall(x *parser.FuncCall, aggOK bool) (cexpr, error) {
 		return nil, errf(x.Position, "%v", err)
 	}
 
-	if fn.Flavor == api.AggregatorFlavor {
+	if fn.Flavor == env.AggregatorFlavor {
 		if !aggOK {
 			return nil, errf(x.Position, "aggregate %q not allowed here", x.Name)
 		}
@@ -701,7 +700,7 @@ func (c *compiler) compileMeta(x *parser.FuncCall, colName string, aggOK bool) (
 	if err != nil {
 		return nil, errf(x.Position, "%v", err)
 	}
-	if fn.Flavor != api.ScalarFlavor {
+	if fn.Flavor != env.ScalarFlavor {
 		return nil, errf(x.Position, "getitem must be a scalar function")
 	}
 	return &scalarExpr{fn: fn.Scalar, args: args, out: fn.Out}, nil
@@ -749,7 +748,7 @@ func (c *compiler) compileIndex(x *parser.IndexAccess, aggOK bool) (cexpr, error
 	if err != nil {
 		return nil, errf(x.Position, "%v", err)
 	}
-	if fn.Flavor != api.ScalarFlavor {
+	if fn.Flavor != env.ScalarFlavor {
 		return nil, errf(x.Position, "getitem must be a scalar function")
 	}
 	return &scalarExpr{fn: fn.Scalar, args: []cexpr{left, index}, out: fn.Out}, nil

@@ -27,9 +27,9 @@ import (
 	"github.com/yugui/go-beancount/pkg/ext/goplug/goplugflag"
 	"github.com/yugui/go-beancount/pkg/ledger/loader"
 	"github.com/yugui/go-beancount/pkg/quote"
-	"github.com/yugui/go-beancount/pkg/quote/api"
 	"github.com/yugui/go-beancount/pkg/quote/meta"
 	"github.com/yugui/go-beancount/pkg/quote/pricedb"
+	"github.com/yugui/go-beancount/pkg/quote/source"
 
 	// Blank-import the in-tree ECB source so the default invocation
 	//   beanprice --source 'EUR=USD:ecb/USD' --latest
@@ -86,7 +86,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 
 	// Assemble requests from --ledger walk and inline --source flags.
 	var (
-		requests []api.PriceRequest
+		requests []source.PriceRequest
 		diags    []ast.Diagnostic
 	)
 	ledgerReqs, ledgerDiags, err := requestsFromLedgers(ctx, flags)
@@ -109,7 +109,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	// Fetch. The mode is encoded in the closure chosen by
 	// resolveFetcher, so the time arguments only flow into the entry
 	// point that actually consults them.
-	prices, fetchDiags, fetchErr := fetch(ctx, quote.GlobalRegistry(), requests, quote.WithConcurrency(flags.concurrency))
+	prices, fetchDiags, fetchErr := fetch(ctx, source.GlobalRegistry(), requests, quote.WithConcurrency(flags.concurrency))
 	diags = append(diags, fetchDiags...)
 
 	// A bad --range (reversed/empty interval) surfaces here as
@@ -202,7 +202,7 @@ func parseFlags(args []string, stderr io.Writer) (*resolvedFlags, error) {
 // FetchAt / FetchRange after their mode-specific time arguments have
 // been bound. resolveFetcher returns one of these so that run() can
 // dispatch without re-deriving the mode.
-type fetcher func(ctx context.Context, reg quote.Registry, requests []api.PriceRequest, opts ...quote.Option) ([]ast.Price, []ast.Diagnostic, error)
+type fetcher func(ctx context.Context, reg source.Registry, requests []source.PriceRequest, opts ...quote.Option) ([]ast.Price, []ast.Diagnostic, error)
 
 // resolveFetcher picks the fetch operation implied by the date /
 // range / latest flags. --date and --range are mutually exclusive,
@@ -222,7 +222,7 @@ func resolveFetcher(r *resolvedFlags) (fetcher, error) {
 		if perr != nil {
 			return nil, fmt.Errorf("--date: %w", perr)
 		}
-		return func(ctx context.Context, reg quote.Registry, reqs []api.PriceRequest, opts ...quote.Option) ([]ast.Price, []ast.Diagnostic, error) {
+		return func(ctx context.Context, reg source.Registry, reqs []source.PriceRequest, opts ...quote.Option) ([]ast.Price, []ast.Diagnostic, error) {
 			return quote.FetchAt(ctx, reg, reqs, t, opts...)
 		}, nil
 	case r.rng != "":
@@ -238,7 +238,7 @@ func resolveFetcher(r *resolvedFlags) (fetcher, error) {
 		if perr != nil {
 			return nil, fmt.Errorf("--range end: %w", perr)
 		}
-		return func(ctx context.Context, reg quote.Registry, reqs []api.PriceRequest, opts ...quote.Option) ([]ast.Price, []ast.Diagnostic, error) {
+		return func(ctx context.Context, reg source.Registry, reqs []source.PriceRequest, opts ...quote.Option) ([]ast.Price, []ast.Diagnostic, error) {
 			return quote.FetchRange(ctx, reg, reqs, s, e, opts...)
 		}, nil
 	default:
@@ -254,7 +254,7 @@ func resolveFetcher(r *resolvedFlags) (fetcher, error) {
 // warnings) accumulated along the way. A non-nil error means a ledger
 // could not be loaded at all (file missing, IO error) — that is a
 // CLI-level failure (exit 2).
-func requestsFromLedgers(ctx context.Context, r *resolvedFlags) ([]api.PriceRequest, []ast.Diagnostic, error) {
+func requestsFromLedgers(ctx context.Context, r *resolvedFlags) ([]source.PriceRequest, []ast.Diagnostic, error) {
 	if len(r.ledgers) == 0 {
 		if len(r.commodities) > 0 {
 			return nil, nil, fmt.Errorf("--commodity requires --ledger")
@@ -267,7 +267,7 @@ func requestsFromLedgers(ctx context.Context, r *resolvedFlags) ([]api.PriceRequ
 	}
 	seen := map[string]bool{} // commodity name -> had any meta?
 	var (
-		out   []api.PriceRequest
+		out   []source.PriceRequest
 		diags []ast.Diagnostic
 	)
 	for _, path := range r.ledgers {
@@ -327,9 +327,9 @@ func requestsFromLedgers(ctx context.Context, r *resolvedFlags) ([]api.PriceRequ
 // form is `COMMODITY=CCY:source/SYM[,source/SYM]*`: the COMMODITY=
 // prefix (a beanprice extension) names the base commodity, and the
 // rest is parsed by pkg/quote/meta.ParsePriceMeta verbatim.
-func requestsFromSourceFlags(sources []string) ([]api.PriceRequest, []ast.Diagnostic) {
+func requestsFromSourceFlags(sources []string) ([]source.PriceRequest, []ast.Diagnostic) {
 	var (
-		out   []api.PriceRequest
+		out   []source.PriceRequest
 		diags []ast.Diagnostic
 	)
 	for _, raw := range sources {

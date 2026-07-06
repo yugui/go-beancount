@@ -15,7 +15,6 @@ go_library(
     deps = [
         "//pkg/core/ast",
         "//pkg/ledger/inventory",
-        "//pkg/query/api",
         "//pkg/query/env",
         "//pkg/query/parser",
         "//pkg/query/price",

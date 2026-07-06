@@ -11,9 +11,9 @@ go_library(
         "//pkg/ext/goplug/goplugflag",
         "//pkg/ledger/loader",
         "//pkg/quote",
-        "//pkg/quote/api",
         "//pkg/quote/meta",
         "//pkg/quote/pricedb",
+        "//pkg/quote/source",
         "//pkg/quote/std/ecb",
     ],
 )
@@ -43,8 +43,7 @@ go_test(
     embed = [":beanprice_lib"],
     deps = [
         "//pkg/core/ast",
-        "//pkg/quote",
-        "//pkg/quote/api",
+        "//pkg/quote/source",
         "@com_github_cockroachdb_apd_v3//:apd",
     ],
 )

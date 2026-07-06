@@ -6,7 +6,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/quote/api"
+	"github.com/yugui/go-beancount/pkg/quote/source"
 )
 
 // diagCodes extracts just the Code fields from diagnostics so tests can
@@ -28,24 +28,24 @@ func TestParsePriceMeta_Grammar(t *testing.T) {
 		name      string
 		commodity string
 		raw       string
-		want      []api.PriceRequest
+		want      []source.PriceRequest
 	}{
 		{
 			name:      "single source",
 			commodity: "AAPL",
 			raw:       "USD:yahoo/AAPL",
-			want: []api.PriceRequest{{
-				Pair:    api.Pair{Commodity: "AAPL", QuoteCurrency: "USD"},
-				Sources: []api.SourceRef{{Source: "yahoo", Symbol: "AAPL"}},
+			want: []source.PriceRequest{{
+				Pair:    source.Pair{Commodity: "AAPL", QuoteCurrency: "USD"},
+				Sources: []source.SourceRef{{Source: "yahoo", Symbol: "AAPL"}},
 			}},
 		},
 		{
 			name:      "fallback chain",
 			commodity: "AAPL",
 			raw:       "USD:yahoo/AAPL,google/AAPL",
-			want: []api.PriceRequest{{
-				Pair: api.Pair{Commodity: "AAPL", QuoteCurrency: "USD"},
-				Sources: []api.SourceRef{
+			want: []source.PriceRequest{{
+				Pair: source.Pair{Commodity: "AAPL", QuoteCurrency: "USD"},
+				Sources: []source.SourceRef{
 					{Source: "yahoo", Symbol: "AAPL"},
 					{Source: "google", Symbol: "AAPL"},
 				},
@@ -55,14 +55,14 @@ func TestParsePriceMeta_Grammar(t *testing.T) {
 			name:      "two quote currencies",
 			commodity: "X",
 			raw:       "USD:yahoo/X JPY:yahoo/XJPY",
-			want: []api.PriceRequest{
+			want: []source.PriceRequest{
 				{
-					Pair:    api.Pair{Commodity: "X", QuoteCurrency: "USD"},
-					Sources: []api.SourceRef{{Source: "yahoo", Symbol: "X"}},
+					Pair:    source.Pair{Commodity: "X", QuoteCurrency: "USD"},
+					Sources: []source.SourceRef{{Source: "yahoo", Symbol: "X"}},
 				},
 				{
-					Pair:    api.Pair{Commodity: "X", QuoteCurrency: "JPY"},
-					Sources: []api.SourceRef{{Source: "yahoo", Symbol: "XJPY"}},
+					Pair:    source.Pair{Commodity: "X", QuoteCurrency: "JPY"},
+					Sources: []source.SourceRef{{Source: "yahoo", Symbol: "XJPY"}},
 				},
 			},
 		},
@@ -70,17 +70,17 @@ func TestParsePriceMeta_Grammar(t *testing.T) {
 			name:      "two quote currencies with chain",
 			commodity: "X",
 			raw:       "USD:yahoo/X,google/X JPY:google/XJPY",
-			want: []api.PriceRequest{
+			want: []source.PriceRequest{
 				{
-					Pair: api.Pair{Commodity: "X", QuoteCurrency: "USD"},
-					Sources: []api.SourceRef{
+					Pair: source.Pair{Commodity: "X", QuoteCurrency: "USD"},
+					Sources: []source.SourceRef{
 						{Source: "yahoo", Symbol: "X"},
 						{Source: "google", Symbol: "X"},
 					},
 				},
 				{
-					Pair:    api.Pair{Commodity: "X", QuoteCurrency: "JPY"},
-					Sources: []api.SourceRef{{Source: "google", Symbol: "XJPY"}},
+					Pair:    source.Pair{Commodity: "X", QuoteCurrency: "JPY"},
+					Sources: []source.SourceRef{{Source: "google", Symbol: "XJPY"}},
 				},
 			},
 		},
@@ -88,23 +88,23 @@ func TestParsePriceMeta_Grammar(t *testing.T) {
 			name:      "symbol contains colon",
 			commodity: "GOOG",
 			raw:       "USD:google/NASDAQ:GOOG",
-			want: []api.PriceRequest{{
-				Pair:    api.Pair{Commodity: "GOOG", QuoteCurrency: "USD"},
-				Sources: []api.SourceRef{{Source: "google", Symbol: "NASDAQ:GOOG"}},
+			want: []source.PriceRequest{{
+				Pair:    source.Pair{Commodity: "GOOG", QuoteCurrency: "USD"},
+				Sources: []source.SourceRef{{Source: "google", Symbol: "NASDAQ:GOOG"}},
 			}},
 		},
 		{
 			name:      "tab as whitespace separator",
 			commodity: "X",
 			raw:       "USD:yahoo/X\tJPY:yahoo/XJPY",
-			want: []api.PriceRequest{
+			want: []source.PriceRequest{
 				{
-					Pair:    api.Pair{Commodity: "X", QuoteCurrency: "USD"},
-					Sources: []api.SourceRef{{Source: "yahoo", Symbol: "X"}},
+					Pair:    source.Pair{Commodity: "X", QuoteCurrency: "USD"},
+					Sources: []source.SourceRef{{Source: "yahoo", Symbol: "X"}},
 				},
 				{
-					Pair:    api.Pair{Commodity: "X", QuoteCurrency: "JPY"},
-					Sources: []api.SourceRef{{Source: "yahoo", Symbol: "XJPY"}},
+					Pair:    source.Pair{Commodity: "X", QuoteCurrency: "JPY"},
+					Sources: []source.SourceRef{{Source: "yahoo", Symbol: "XJPY"}},
 				},
 			},
 		},
@@ -112,23 +112,23 @@ func TestParsePriceMeta_Grammar(t *testing.T) {
 			name:      "leading and trailing whitespace",
 			commodity: "AAPL",
 			raw:       "  USD:yahoo/AAPL  ",
-			want: []api.PriceRequest{{
-				Pair:    api.Pair{Commodity: "AAPL", QuoteCurrency: "USD"},
-				Sources: []api.SourceRef{{Source: "yahoo", Symbol: "AAPL"}},
+			want: []source.PriceRequest{{
+				Pair:    source.Pair{Commodity: "AAPL", QuoteCurrency: "USD"},
+				Sources: []source.SourceRef{{Source: "yahoo", Symbol: "AAPL"}},
 			}},
 		},
 		{
 			name:      "multiple spaces between psources",
 			commodity: "X",
 			raw:       "USD:yahoo/X    JPY:yahoo/XJPY",
-			want: []api.PriceRequest{
+			want: []source.PriceRequest{
 				{
-					Pair:    api.Pair{Commodity: "X", QuoteCurrency: "USD"},
-					Sources: []api.SourceRef{{Source: "yahoo", Symbol: "X"}},
+					Pair:    source.Pair{Commodity: "X", QuoteCurrency: "USD"},
+					Sources: []source.SourceRef{{Source: "yahoo", Symbol: "X"}},
 				},
 				{
-					Pair:    api.Pair{Commodity: "X", QuoteCurrency: "JPY"},
-					Sources: []api.SourceRef{{Source: "yahoo", Symbol: "XJPY"}},
+					Pair:    source.Pair{Commodity: "X", QuoteCurrency: "JPY"},
+					Sources: []source.SourceRef{{Source: "yahoo", Symbol: "XJPY"}},
 				},
 			},
 		},
@@ -190,9 +190,9 @@ func TestParsePriceMeta_Rejection(t *testing.T) {
 func TestParsePriceMeta_PartialRecovery(t *testing.T) {
 	got, diags := ParsePriceMeta("AAPL", "USD:yahoo/AAPL ^EUR:google/X")
 
-	want := []api.PriceRequest{{
-		Pair:    api.Pair{Commodity: "AAPL", QuoteCurrency: "USD"},
-		Sources: []api.SourceRef{{Source: "yahoo", Symbol: "AAPL"}},
+	want := []source.PriceRequest{{
+		Pair:    source.Pair{Commodity: "AAPL", QuoteCurrency: "USD"},
+		Sources: []source.SourceRef{{Source: "yahoo", Symbol: "AAPL"}},
 	}}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("requests mismatch (-want +got):\n%s", diff)
@@ -209,14 +209,14 @@ func TestParsePriceMeta_PartialRecovery_Multiple(t *testing.T) {
 	// the bad one yields exactly one syntax diagnostic.
 	got, diags := ParsePriceMeta("X", "USD:yahoo/X JPY:google EUR:google/XEUR")
 
-	want := []api.PriceRequest{
+	want := []source.PriceRequest{
 		{
-			Pair:    api.Pair{Commodity: "X", QuoteCurrency: "USD"},
-			Sources: []api.SourceRef{{Source: "yahoo", Symbol: "X"}},
+			Pair:    source.Pair{Commodity: "X", QuoteCurrency: "USD"},
+			Sources: []source.SourceRef{{Source: "yahoo", Symbol: "X"}},
 		},
 		{
-			Pair:    api.Pair{Commodity: "X", QuoteCurrency: "EUR"},
-			Sources: []api.SourceRef{{Source: "google", Symbol: "XEUR"}},
+			Pair:    source.Pair{Commodity: "X", QuoteCurrency: "EUR"},
+			Sources: []source.SourceRef{{Source: "google", Symbol: "XEUR"}},
 		},
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
@@ -247,9 +247,9 @@ func TestExtractFromCommodity_Present(t *testing.T) {
 	}
 
 	got, diags := ExtractFromCommodity(c, DefaultMetaKey)
-	want := []api.PriceRequest{{
-		Pair:    api.Pair{Commodity: "AAPL", QuoteCurrency: "USD"},
-		Sources: []api.SourceRef{{Source: "yahoo", Symbol: "AAPL"}},
+	want := []source.PriceRequest{{
+		Pair:    source.Pair{Commodity: "AAPL", QuoteCurrency: "USD"},
+		Sources: []source.SourceRef{{Source: "yahoo", Symbol: "AAPL"}},
 	}}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("requests mismatch (-want +got):\n%s", diff)
@@ -334,9 +334,9 @@ func TestExtractFromCommodity_CustomKey(t *testing.T) {
 	}
 
 	got, diags := ExtractFromCommodity(c, "quote-spec")
-	want := []api.PriceRequest{{
-		Pair:    api.Pair{Commodity: "AAPL", QuoteCurrency: "USD"},
-		Sources: []api.SourceRef{{Source: "yahoo", Symbol: "AAPL"}},
+	want := []source.PriceRequest{{
+		Pair:    source.Pair{Commodity: "AAPL", QuoteCurrency: "USD"},
+		Sources: []source.SourceRef{{Source: "yahoo", Symbol: "AAPL"}},
 	}}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("requests mismatch (-want +got):\n%s", diff)

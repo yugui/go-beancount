@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/quote/api"
+	"github.com/yugui/go-beancount/pkg/quote/source"
 )
 
 // GroupByQuoteCurrency wraps s so that any inbound Quote* call carrying
@@ -54,15 +54,15 @@ import (
 //
 // because partitioning by quote currency may produce per-partition
 // slices of varying length that each then want batch-size capping.
-func GroupByQuoteCurrency(s api.Source) api.Source {
+func GroupByQuoteCurrency(s source.Source) source.Source {
 	w := &groupByQuoteSource{base: s}
-	if l, ok := s.(api.LatestSource); ok {
+	if l, ok := s.(source.LatestSource); ok {
 		w.latest = l
 	}
-	if a, ok := s.(api.AtSource); ok {
+	if a, ok := s.(source.AtSource); ok {
 		w.at = a
 	}
-	if r, ok := s.(api.RangeSource); ok {
+	if r, ok := s.(source.RangeSource); ok {
 		w.rng = r
 	}
 	return w.asSource()
@@ -73,10 +73,10 @@ func GroupByQuoteCurrency(s api.Source) api.Source {
 // same set, so callers can recover the original interface set with a
 // type assertion.
 type groupByQuoteSource struct {
-	base   api.Source
-	latest api.LatestSource
-	at     api.AtSource
-	rng    api.RangeSource
+	base   source.Source
+	latest source.LatestSource
+	at     source.AtSource
+	rng    source.RangeSource
 }
 
 func (s *groupByQuoteSource) Name() string { return s.base.Name() }
@@ -84,11 +84,11 @@ func (s *groupByQuoteSource) Name() string { return s.base.Name() }
 // partitionByQuoteCurrency groups q by Pair.QuoteCurrency, preserving
 // the original slice order within each partition. The returned slice
 // of currency keys is sorted so iteration order is deterministic.
-func partitionByQuoteCurrency(q []api.SourceQuery) ([]string, map[string][]api.SourceQuery) {
+func partitionByQuoteCurrency(q []source.SourceQuery) ([]string, map[string][]source.SourceQuery) {
 	if len(q) == 0 {
 		return nil, nil
 	}
-	groups := make(map[string][]api.SourceQuery)
+	groups := make(map[string][]source.SourceQuery)
 	for _, qq := range q {
 		c := qq.Pair.QuoteCurrency
 		groups[c] = append(groups[c], qq)
@@ -108,7 +108,7 @@ func partitionByQuoteCurrency(q []api.SourceQuery) ([]string, map[string][]api.S
 // that quote currency and folded into the merged diags. ctx
 // cancellation propagates as a top-level error after all spawned
 // goroutines have returned.
-func (s *groupByQuoteSource) runPartitions(ctx context.Context, q []api.SourceQuery, fn func(sub []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error)) ([]ast.Price, []ast.Diagnostic, error) {
+func (s *groupByQuoteSource) runPartitions(ctx context.Context, q []source.SourceQuery, fn func(sub []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error)) ([]ast.Price, []ast.Diagnostic, error) {
 	keys, groups := partitionByQuoteCurrency(q)
 	switch len(keys) {
 	case 0:
@@ -160,27 +160,27 @@ func (s *groupByQuoteSource) runPartitions(ctx context.Context, q []api.SourceQu
 	return prices, diags, nil
 }
 
-func (s *groupByQuoteSource) doLatest(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
-	return s.runPartitions(ctx, q, func(sub []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+func (s *groupByQuoteSource) doLatest(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+	return s.runPartitions(ctx, q, func(sub []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 		return s.latest.QuoteLatest(ctx, sub)
 	})
 }
 
-func (s *groupByQuoteSource) doAt(ctx context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
-	return s.runPartitions(ctx, q, func(sub []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+func (s *groupByQuoteSource) doAt(ctx context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+	return s.runPartitions(ctx, q, func(sub []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 		return s.at.QuoteAt(ctx, sub, at)
 	})
 }
 
-func (s *groupByQuoteSource) doRange(ctx context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
-	return s.runPartitions(ctx, q, func(sub []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+func (s *groupByQuoteSource) doRange(ctx context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+	return s.runPartitions(ctx, q, func(sub []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 		return s.rng.QuoteRange(ctx, sub, start, end)
 	})
 }
 
 // asSource returns s typed against whichever sub-interface combination
 // the wrapped source satisfies.
-func (s *groupByQuoteSource) asSource() api.Source {
+func (s *groupByQuoteSource) asSource() source.Source {
 	hasL := s.latest != nil
 	hasA := s.at != nil
 	hasR := s.rng != nil
@@ -212,57 +212,57 @@ type groupByQuoteBaseOnly struct{ *groupByQuoteSource }
 
 type groupByQuoteLatestOnly struct{ *groupByQuoteSource }
 
-func (s groupByQuoteLatestOnly) QuoteLatest(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+func (s groupByQuoteLatestOnly) QuoteLatest(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.groupByQuoteSource.doLatest(ctx, q)
 }
 
 type groupByQuoteAtOnly struct{ *groupByQuoteSource }
 
-func (s groupByQuoteAtOnly) QuoteAt(ctx context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (s groupByQuoteAtOnly) QuoteAt(ctx context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.groupByQuoteSource.doAt(ctx, q, at)
 }
 
 type groupByQuoteRangeOnly struct{ *groupByQuoteSource }
 
-func (s groupByQuoteRangeOnly) QuoteRange(ctx context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (s groupByQuoteRangeOnly) QuoteRange(ctx context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.groupByQuoteSource.doRange(ctx, q, start, end)
 }
 
 type groupByQuoteLatestAt struct{ *groupByQuoteSource }
 
-func (s groupByQuoteLatestAt) QuoteLatest(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+func (s groupByQuoteLatestAt) QuoteLatest(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.groupByQuoteSource.doLatest(ctx, q)
 }
-func (s groupByQuoteLatestAt) QuoteAt(ctx context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (s groupByQuoteLatestAt) QuoteAt(ctx context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.groupByQuoteSource.doAt(ctx, q, at)
 }
 
 type groupByQuoteLatestRange struct{ *groupByQuoteSource }
 
-func (s groupByQuoteLatestRange) QuoteLatest(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+func (s groupByQuoteLatestRange) QuoteLatest(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.groupByQuoteSource.doLatest(ctx, q)
 }
-func (s groupByQuoteLatestRange) QuoteRange(ctx context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (s groupByQuoteLatestRange) QuoteRange(ctx context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.groupByQuoteSource.doRange(ctx, q, start, end)
 }
 
 type groupByQuoteAtRange struct{ *groupByQuoteSource }
 
-func (s groupByQuoteAtRange) QuoteAt(ctx context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (s groupByQuoteAtRange) QuoteAt(ctx context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.groupByQuoteSource.doAt(ctx, q, at)
 }
-func (s groupByQuoteAtRange) QuoteRange(ctx context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (s groupByQuoteAtRange) QuoteRange(ctx context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.groupByQuoteSource.doRange(ctx, q, start, end)
 }
 
 type groupByQuoteLatestAtRange struct{ *groupByQuoteSource }
 
-func (s groupByQuoteLatestAtRange) QuoteLatest(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+func (s groupByQuoteLatestAtRange) QuoteLatest(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.groupByQuoteSource.doLatest(ctx, q)
 }
-func (s groupByQuoteLatestAtRange) QuoteAt(ctx context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (s groupByQuoteLatestAtRange) QuoteAt(ctx context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.groupByQuoteSource.doAt(ctx, q, at)
 }
-func (s groupByQuoteLatestAtRange) QuoteRange(ctx context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (s groupByQuoteLatestAtRange) QuoteRange(ctx context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.groupByQuoteSource.doRange(ctx, q, start, end)
 }

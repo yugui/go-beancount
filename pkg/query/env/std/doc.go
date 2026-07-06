@@ -38,7 +38,7 @@
 //
 // # Aggregator contract
 //
-// Each aggregator implements the mergeable [api.Accumulator] law
+// Each aggregator implements the mergeable [env.Accumulator] law
 // (Add-then-Merge ≡ Add-all), so the deferred parallel executor can fold
 // partitions with no rework. count and min/max/first/last are registered
 // once per applicable value type using a single type-generic accumulator;

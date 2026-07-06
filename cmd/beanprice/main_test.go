@@ -13,19 +13,18 @@ import (
 
 	"github.com/cockroachdb/apd/v3"
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/quote"
-	"github.com/yugui/go-beancount/pkg/quote/api"
+	"github.com/yugui/go-beancount/pkg/quote/source"
 )
 
 // fakeSource is a minimal LatestSource that returns a fixed price per
 // query. It is registered exactly once under "fake" so the package-
-// global pkg/quote registry does not have to be torn down between
-// tests; pkg/quote.Register panics on duplicates.
+// global pkg/quote/source registry does not have to be torn down
+// between tests; source.Register panics on duplicates.
 type fakeSource struct{}
 
 func (fakeSource) Name() string { return "fake" }
 
-func (fakeSource) QuoteLatest(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+func (fakeSource) QuoteLatest(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 	out := make([]ast.Price, 0, len(q))
 	for _, query := range q {
 		var d apd.Decimal
@@ -46,7 +45,7 @@ var registerFakeOnce sync.Once
 func registerFake(t *testing.T) {
 	t.Helper()
 	registerFakeOnce.Do(func() {
-		quote.Register("fake", fakeSource{})
+		source.Register("fake", fakeSource{})
 	})
 }
 
@@ -344,7 +343,7 @@ func staticQuoterPath(t *testing.T) string {
 }
 
 // TestPlugin_StaticQuoter_LoadsAndQuotes verifies the --plugin flag
-// drives the goplug.Load -> InitPlugin -> quote.Register chain end to
+// drives the goplug.Load -> InitPlugin -> source.Register chain end to
 // end. The fixture registers a quoter named "staticquoter" that
 // returns Number=1 for any pair, so a successful round-trip is visible
 // in stdout as a price line for EUR in USD.

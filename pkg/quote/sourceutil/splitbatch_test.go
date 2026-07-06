@@ -10,7 +10,7 @@ import (
 
 	"github.com/cockroachdb/apd/v3"
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/quote/api"
+	"github.com/yugui/go-beancount/pkg/quote/source"
 )
 
 func TestSplitBatch_AtSourceHonoursBatchSize(t *testing.T) {
@@ -18,7 +18,7 @@ func TestSplitBatch_AtSourceHonoursBatchSize(t *testing.T) {
 	var mu sync.Mutex
 	at := &fakeAt{
 		name: "x",
-		handle: func(_ context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handle: func(_ context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			mu.Lock()
 			batchSizes = append(batchSizes, len(q))
 			mu.Unlock()
@@ -35,11 +35,11 @@ func TestSplitBatch_AtSourceHonoursBatchSize(t *testing.T) {
 			return out, nil, nil
 		},
 	}
-	bp := SplitBatch(at, 3).(api.AtSource)
+	bp := SplitBatch(at, 3).(source.AtSource)
 
-	queries := make([]api.SourceQuery, 7)
+	queries := make([]source.SourceQuery, 7)
 	for i := range queries {
-		queries[i] = api.SourceQuery{Pair: api.Pair{Commodity: "X", QuoteCurrency: "USD"}}
+		queries[i] = source.SourceQuery{Pair: source.Pair{Commodity: "X", QuoteCurrency: "USD"}}
 	}
 	prices, _, err := bp.QuoteAt(context.Background(), queries, utcDate(2024, time.January, 5))
 	if err != nil {
@@ -69,7 +69,7 @@ func TestSplitBatch_LatestSourceHonoursBatchSize(t *testing.T) {
 	var mu sync.Mutex
 	src := &fakeLatest{
 		name: "x",
-		handle: func(_ context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+		handle: func(_ context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 			mu.Lock()
 			batchSizes = append(batchSizes, len(q))
 			mu.Unlock()
@@ -86,10 +86,10 @@ func TestSplitBatch_LatestSourceHonoursBatchSize(t *testing.T) {
 			return out, nil, nil
 		},
 	}
-	bp := SplitBatch(src, 2).(api.LatestSource)
-	queries := make([]api.SourceQuery, 5)
+	bp := SplitBatch(src, 2).(source.LatestSource)
+	queries := make([]source.SourceQuery, 5)
 	for i := range queries {
-		queries[i] = api.SourceQuery{Pair: api.Pair{Commodity: "X", QuoteCurrency: "USD"}}
+		queries[i] = source.SourceQuery{Pair: source.Pair{Commodity: "X", QuoteCurrency: "USD"}}
 	}
 	prices, _, err := bp.QuoteLatest(context.Background(), queries)
 	if err != nil {
@@ -115,7 +115,7 @@ func TestSplitBatch_RangeSourceHonoursBatchSize(t *testing.T) {
 	var mu sync.Mutex
 	src := &fakeRange{
 		name: "x",
-		handle: func(_ context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handle: func(_ context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			mu.Lock()
 			batchSizes = append(batchSizes, len(q))
 			seenStarts = append(seenStarts, start)
@@ -134,10 +134,10 @@ func TestSplitBatch_RangeSourceHonoursBatchSize(t *testing.T) {
 			return out, nil, nil
 		},
 	}
-	bp := SplitBatch(src, 2).(api.RangeSource)
-	queries := make([]api.SourceQuery, 5)
+	bp := SplitBatch(src, 2).(source.RangeSource)
+	queries := make([]source.SourceQuery, 5)
 	for i := range queries {
-		queries[i] = api.SourceQuery{Pair: api.Pair{Commodity: "X", QuoteCurrency: "USD"}}
+		queries[i] = source.SourceQuery{Pair: source.Pair{Commodity: "X", QuoteCurrency: "USD"}}
 	}
 	start := utcDate(2024, time.January, 1)
 	end := utcDate(2024, time.January, 10)
@@ -165,16 +165,16 @@ func TestSplitBatch_RunsInParallel(t *testing.T) {
 	release := make(chan struct{})
 	at := &fakeAt{
 		name: "x",
-		handle: func(_ context.Context, _ []api.SourceQuery, _ time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handle: func(_ context.Context, _ []source.SourceQuery, _ time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			entered <- struct{}{}
 			<-release
 			return nil, nil, nil
 		},
 	}
-	bp := SplitBatch(at, 1).(api.AtSource)
-	qs := make([]api.SourceQuery, queries)
+	bp := SplitBatch(at, 1).(source.AtSource)
+	qs := make([]source.SourceQuery, queries)
 	for i := range qs {
-		qs[i] = api.SourceQuery{Pair: api.Pair{Commodity: "X", QuoteCurrency: "USD"}}
+		qs[i] = source.SourceQuery{Pair: source.Pair{Commodity: "X", QuoteCurrency: "USD"}}
 	}
 
 	done := make(chan error, 1)
@@ -202,7 +202,7 @@ func TestSplitBatch_AggregatesErrors(t *testing.T) {
 	var calls int64
 	at := &fakeAt{
 		name: "x",
-		handle: func(_ context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handle: func(_ context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			n := atomic.AddInt64(&calls, 1)
 			if n == 1 {
 				return nil, nil, errors.New("transient")
@@ -220,11 +220,11 @@ func TestSplitBatch_AggregatesErrors(t *testing.T) {
 			return out, nil, nil
 		},
 	}
-	bp := SplitBatch(at, 1).(api.AtSource)
-	queries := []api.SourceQuery{
-		{Pair: api.Pair{Commodity: "A", QuoteCurrency: "USD"}},
-		{Pair: api.Pair{Commodity: "B", QuoteCurrency: "USD"}},
-		{Pair: api.Pair{Commodity: "C", QuoteCurrency: "USD"}},
+	bp := SplitBatch(at, 1).(source.AtSource)
+	queries := []source.SourceQuery{
+		{Pair: source.Pair{Commodity: "A", QuoteCurrency: "USD"}},
+		{Pair: source.Pair{Commodity: "B", QuoteCurrency: "USD"}},
+		{Pair: source.Pair{Commodity: "C", QuoteCurrency: "USD"}},
 	}
 	prices, diags, err := bp.QuoteAt(context.Background(), queries, utcDate(2024, time.January, 5))
 	if err != nil {
@@ -243,7 +243,7 @@ func TestSplitBatch_NonPositiveN(t *testing.T) {
 	var mu sync.Mutex
 	at := &fakeAt{
 		name: "x",
-		handle: func(_ context.Context, q []api.SourceQuery, _ time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handle: func(_ context.Context, q []source.SourceQuery, _ time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			mu.Lock()
 			if len(q) > maxBatch {
 				maxBatch = len(q)
@@ -252,8 +252,8 @@ func TestSplitBatch_NonPositiveN(t *testing.T) {
 			return nil, nil, nil
 		},
 	}
-	bp := SplitBatch(at, 0).(api.AtSource) // treated as 1
-	queries := make([]api.SourceQuery, 4)
+	bp := SplitBatch(at, 0).(source.AtSource) // treated as 1
+	queries := make([]source.SourceQuery, 4)
 	_, _, err := bp.QuoteAt(context.Background(), queries, utcDate(2024, time.January, 5))
 	if err != nil {
 		t.Fatalf("err: %v", err)
@@ -266,21 +266,21 @@ func TestSplitBatch_NonPositiveN(t *testing.T) {
 func TestSplitBatch_PreservesSubInterfaces(t *testing.T) {
 	src := &fakeLatestAt{
 		name: "x",
-		handleAt: func(context.Context, []api.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handleAt: func(context.Context, []source.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			return nil, nil, nil
 		},
-		handleLatest: func(context.Context, []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+		handleLatest: func(context.Context, []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 			return nil, nil, nil
 		},
 	}
 	wrapped := SplitBatch(src, 2)
-	if _, ok := wrapped.(api.LatestSource); !ok {
+	if _, ok := wrapped.(source.LatestSource); !ok {
 		t.Errorf("SplitBatch lost LatestSource")
 	}
-	if _, ok := wrapped.(api.AtSource); !ok {
+	if _, ok := wrapped.(source.AtSource); !ok {
 		t.Errorf("SplitBatch lost AtSource")
 	}
-	if _, ok := wrapped.(api.RangeSource); ok {
+	if _, ok := wrapped.(source.RangeSource); ok {
 		t.Errorf("SplitBatch unexpectedly added RangeSource")
 	}
 }

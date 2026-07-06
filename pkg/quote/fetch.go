@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/quote/api"
+	"github.com/yugui/go-beancount/pkg/quote/source"
 )
 
 // FetchLatest resolves each PriceRequest to the newest price the
@@ -91,7 +91,7 @@ import (
 //     != nil or when the cumulative result contains zero ast.Price
 //     entries. If at least one Price came back, the per-unit failures
 //     are in the diagnostic slice and the error return is nil.
-func FetchLatest(ctx context.Context, reg Registry, requests []api.PriceRequest, opts ...Option) ([]ast.Price, []ast.Diagnostic, error) {
+func FetchLatest(ctx context.Context, reg source.Registry, requests []source.PriceRequest, opts ...Option) ([]ast.Price, []ast.Diagnostic, error) {
 	cfg := applyOpts(opts)
 	return runFetch(ctx, reg, requests, latestPlanner, cfg)
 }
@@ -121,7 +121,7 @@ func FetchLatest(ctx context.Context, reg Registry, requests []api.PriceRequest,
 //	multi-impl        | prefer At > Range > Latest
 //
 // "now" is supplied by WithClock (default time.Now).
-func FetchAt(ctx context.Context, reg Registry, requests []api.PriceRequest, at time.Time, opts ...Option) ([]ast.Price, []ast.Diagnostic, error) {
+func FetchAt(ctx context.Context, reg source.Registry, requests []source.PriceRequest, at time.Time, opts ...Option) ([]ast.Price, []ast.Diagnostic, error) {
 	cfg := applyOpts(opts)
 	return runFetch(ctx, reg, requests, atPlanner(at), cfg)
 }
@@ -171,7 +171,7 @@ func FetchAt(ctx context.Context, reg Registry, requests []api.PriceRequest, at 
 // of aborting the range) should register a RangeSource themselves —
 // typically by composing sourceutil.DateRangeIter with the
 // appropriate Calendar — rather than relying on this fallback.
-func FetchRange(ctx context.Context, reg Registry, requests []api.PriceRequest, start, end time.Time, opts ...Option) ([]ast.Price, []ast.Diagnostic, error) {
+func FetchRange(ctx context.Context, reg source.Registry, requests []source.PriceRequest, start, end time.Time, opts ...Option) ([]ast.Price, []ast.Diagnostic, error) {
 	if !start.Before(end) {
 		return nil, nil, ErrInvalidRange
 	}

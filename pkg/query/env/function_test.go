@@ -1,18 +1,18 @@
-package api_test
+package env_test
 
 import (
 	"fmt"
 	"testing"
 
-	"github.com/yugui/go-beancount/pkg/query/api"
+	"github.com/yugui/go-beancount/pkg/query/env"
 	"github.com/yugui/go-beancount/pkg/query/types"
 )
 
 // sumAccumulator folds Int arguments into a running total, exercising the
-// mergeable contract documented on api.Accumulator.
+// mergeable contract documented on env.Accumulator.
 type sumAccumulator struct{ total int64 }
 
-func newSumAccumulator() api.Accumulator { return &sumAccumulator{} }
+func newSumAccumulator() env.Accumulator { return &sumAccumulator{} }
 
 func (a *sumAccumulator) Add(args []types.Value) error {
 	if len(args) != 1 {
@@ -26,7 +26,7 @@ func (a *sumAccumulator) Add(args []types.Value) error {
 	return nil
 }
 
-func (a *sumAccumulator) Merge(other api.Accumulator) error {
+func (a *sumAccumulator) Merge(other env.Accumulator) error {
 	o, ok := other.(*sumAccumulator)
 	if !ok {
 		return fmt.Errorf("sum: cannot merge %T", other)
@@ -39,7 +39,7 @@ func (a *sumAccumulator) Result() (types.Value, error) {
 	return types.NewInt(a.total), nil
 }
 
-func addAll(t *testing.T, acc api.Accumulator, rows []int64) {
+func addAll(t *testing.T, acc env.Accumulator, rows []int64) {
 	t.Helper()
 	for _, n := range rows {
 		if err := acc.Add([]types.Value{types.NewInt(n)}); err != nil {
@@ -48,7 +48,7 @@ func addAll(t *testing.T, acc api.Accumulator, rows []int64) {
 	}
 }
 
-func result(t *testing.T, acc api.Accumulator) int64 {
+func result(t *testing.T, acc env.Accumulator) int64 {
 	t.Helper()
 	v, err := acc.Result()
 	if err != nil {
@@ -62,7 +62,7 @@ func result(t *testing.T, acc api.Accumulator) int64 {
 }
 
 func TestNewAccumulator_StartsAtZeroState(t *testing.T) {
-	var newAcc api.NewAccumulator = newSumAccumulator
+	var newAcc env.NewAccumulator = newSumAccumulator
 	if got := result(t, newAcc()); got != 0 {
 		t.Errorf("fresh accumulator Result = %d, want 0", got)
 	}
@@ -77,7 +77,7 @@ func TestNewAccumulator_StartsAtZeroState(t *testing.T) {
 }
 
 func TestAccumulator_AddThenMergeEqualsAddAll(t *testing.T) {
-	var newAcc api.NewAccumulator = newSumAccumulator
+	var newAcc env.NewAccumulator = newSumAccumulator
 	left := []int64{1, 2, 3}
 	right := []int64{10, 20}
 
@@ -98,12 +98,12 @@ func TestAccumulator_AddThenMergeEqualsAddAll(t *testing.T) {
 }
 
 func TestFunction_DescribesScalarOverload(t *testing.T) {
-	fn := api.Function{
+	fn := env.Function{
 		Name:   "neg",
 		In:     []types.Type{types.Int},
 		Out:    types.Int,
-		Flavor: api.ScalarFlavor,
-		Scalar: api.Pure(func(args []types.Value) (types.Value, error) {
+		Flavor: env.ScalarFlavor,
+		Scalar: env.Pure(func(args []types.Value) (types.Value, error) {
 			n, ok := types.AsInt(args[0])
 			if !ok {
 				return nil, fmt.Errorf("neg: arg is not an int")
@@ -121,12 +121,12 @@ func TestFunction_DescribesScalarOverload(t *testing.T) {
 	}
 }
 
-// TestPure_IgnoresContext verifies the [api.Pure] adapter forwards args to the
+// TestPure_IgnoresContext verifies the [env.Pure] adapter forwards args to the
 // wrapped implementation and ignores the context, so a context-free function
 // is safe to call with a nil context.
 func TestPure_IgnoresContext(t *testing.T) {
 	calls := 0
-	s := api.Pure(func(args []types.Value) (types.Value, error) {
+	s := env.Pure(func(args []types.Value) (types.Value, error) {
 		calls++
 		return args[0], nil
 	})

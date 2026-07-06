@@ -8,7 +8,6 @@ import (
 	"github.com/cockroachdb/apd/v3"
 	"github.com/yugui/go-beancount/pkg/core/ast"
 	"github.com/yugui/go-beancount/pkg/query"
-	"github.com/yugui/go-beancount/pkg/query/api"
 	"github.com/yugui/go-beancount/pkg/query/env"
 	"github.com/yugui/go-beancount/pkg/query/types"
 
@@ -16,7 +15,7 @@ import (
 	_ "github.com/yugui/go-beancount/pkg/query/env/sprout"
 )
 
-func mustResolve(t *testing.T, name string, in ...types.Type) api.Scalar {
+func mustResolve(t *testing.T, name string, in ...types.Type) env.Scalar {
 	t.Helper()
 	fn, err := env.Resolve(name, in)
 	if err != nil {

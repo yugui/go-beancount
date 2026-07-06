@@ -18,7 +18,7 @@ go_library(
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/core/ast",
-        "//pkg/quote/api",
+        "//pkg/quote/source",
         "@com_github_cockroachdb_apd_v3//:apd",
     ],
 )
@@ -40,7 +40,7 @@ go_test(
     embed = [":sourceutil"],
     deps = [
         "//pkg/core/ast",
-        "//pkg/quote/api",
+        "//pkg/quote/source",
         "@com_github_cockroachdb_apd_v3//:apd",
     ],
 )

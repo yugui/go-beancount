@@ -3,7 +3,7 @@ package quote
 import (
 	"time"
 
-	"github.com/yugui/go-beancount/pkg/quote/api"
+	"github.com/yugui/go-beancount/pkg/quote/source"
 )
 
 // EventKind classifies the four observable points in a Fetch run that
@@ -50,13 +50,13 @@ type Event struct {
 	Source string
 	// Pair is the logical pair the call concerns. Zero for
 	// non-call events.
-	Pair api.Pair
+	Pair source.Pair
 	// Symbol is the source-specific ticker for the call. Empty for
 	// non-call events.
 	Symbol string
 	// Mode is the source-method mode the orchestrator decided on
 	// (after capability ↔ mode demotion). Zero for non-call events.
-	Mode api.Mode
+	Mode source.Mode
 	// Duration is the wall-clock duration of a completed call.
 	// Populated only on CallDone.
 	Duration time.Duration

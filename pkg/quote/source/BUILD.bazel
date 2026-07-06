@@ -1,0 +1,20 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "source",
+    srcs = [
+        "doc.go",
+        "registry.go",
+        "source.go",
+    ],
+    importpath = "github.com/yugui/go-beancount/pkg/quote/source",
+    visibility = ["//visibility:public"],
+    deps = ["//pkg/core/ast"],
+)
+
+go_test(
+    name = "source_test",
+    srcs = ["registry_test.go"],
+    embed = [":source"],
+    deps = ["@com_github_google_go_cmp//cmp"],
+)

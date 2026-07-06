@@ -31,7 +31,6 @@ go_test(
         ":query",
         "//pkg/core/ast",
         "//pkg/ledger/inventory",
-        "//pkg/query/api",
         "//pkg/query/env",
         "//pkg/query/types",
         "@com_github_cockroachdb_apd_v3//:apd",

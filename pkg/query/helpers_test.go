@@ -7,7 +7,6 @@ import (
 	"github.com/cockroachdb/apd/v3"
 	"github.com/yugui/go-beancount/pkg/core/ast"
 	"github.com/yugui/go-beancount/pkg/ledger/inventory"
-	"github.com/yugui/go-beancount/pkg/query/api"
 	"github.com/yugui/go-beancount/pkg/query/env"
 	"github.com/yugui/go-beancount/pkg/query/types"
 )
@@ -17,54 +16,54 @@ import (
 // The registry is global and panics on a duplicate signature, so each
 // overload is registered exactly once here.
 func init() {
-	env.Register(api.Function{
+	env.Register(env.Function{
 		Name:       "count",
 		In:         []types.Type{types.String},
 		Out:        types.Int,
-		Flavor:     api.AggregatorFlavor,
-		Aggregator: func() api.Accumulator { return &countAcc{} },
+		Flavor:     env.AggregatorFlavor,
+		Aggregator: func() env.Accumulator { return &countAcc{} },
 	})
-	env.Register(api.Function{
+	env.Register(env.Function{
 		Name:       "count",
 		In:         []types.Type{types.Decimal},
 		Out:        types.Int,
-		Flavor:     api.AggregatorFlavor,
-		Aggregator: func() api.Accumulator { return &countAcc{} },
+		Flavor:     env.AggregatorFlavor,
+		Aggregator: func() env.Accumulator { return &countAcc{} },
 	})
-	env.Register(api.Function{
+	env.Register(env.Function{
 		Name:       "sum",
 		In:         []types.Type{types.Int},
 		Out:        types.Int,
-		Flavor:     api.AggregatorFlavor,
-		Aggregator: func() api.Accumulator { return &sumIntAcc{} },
+		Flavor:     env.AggregatorFlavor,
+		Aggregator: func() env.Accumulator { return &sumIntAcc{} },
 	})
-	env.Register(api.Function{
+	env.Register(env.Function{
 		Name:       "sum",
 		In:         []types.Type{types.Decimal},
 		Out:        types.Decimal,
-		Flavor:     api.AggregatorFlavor,
-		Aggregator: func() api.Accumulator { return &sumDecimalAcc{sum: apd.New(0, 0)} },
+		Flavor:     env.AggregatorFlavor,
+		Aggregator: func() env.Accumulator { return &sumDecimalAcc{sum: apd.New(0, 0)} },
 	})
-	env.Register(api.Function{
+	env.Register(env.Function{
 		Name:       "sum",
 		In:         []types.Type{types.Position},
 		Out:        types.Inventory,
-		Flavor:     api.AggregatorFlavor,
-		Aggregator: func() api.Accumulator { return &sumPositionAcc{inv: inventory.NewInventory()} },
+		Flavor:     env.AggregatorFlavor,
+		Aggregator: func() env.Accumulator { return &sumPositionAcc{inv: inventory.NewInventory()} },
 	})
-	env.Register(api.Function{
+	env.Register(env.Function{
 		Name:   "getitem",
 		In:     []types.Type{types.DictType, types.String},
 		Out:    types.String,
-		Flavor: api.ScalarFlavor,
-		Scalar: api.Pure(getitemScalar),
+		Flavor: env.ScalarFlavor,
+		Scalar: env.Pure(getitemScalar),
 	})
-	env.Register(api.Function{
+	env.Register(env.Function{
 		Name:   "getitem",
 		In:     []types.Type{types.DictType, types.String, types.String},
 		Out:    types.String,
-		Flavor: api.ScalarFlavor,
-		Scalar: api.Pure(getitemScalar),
+		Flavor: env.ScalarFlavor,
+		Scalar: env.Pure(getitemScalar),
 	})
 }
 
@@ -76,7 +75,7 @@ func (a *countAcc) Add(args []types.Value) error {
 	}
 	return nil
 }
-func (a *countAcc) Merge(o api.Accumulator) error { a.n += o.(*countAcc).n; return nil }
+func (a *countAcc) Merge(o env.Accumulator) error { a.n += o.(*countAcc).n; return nil }
 func (a *countAcc) Result() (types.Value, error)  { return types.NewInt(a.n), nil }
 
 type sumIntAcc struct{ sum int64 }
@@ -87,7 +86,7 @@ func (a *sumIntAcc) Add(args []types.Value) error {
 	}
 	return nil
 }
-func (a *sumIntAcc) Merge(o api.Accumulator) error { a.sum += o.(*sumIntAcc).sum; return nil }
+func (a *sumIntAcc) Merge(o env.Accumulator) error { a.sum += o.(*sumIntAcc).sum; return nil }
 func (a *sumIntAcc) Result() (types.Value, error)  { return types.NewInt(a.sum), nil }
 
 type sumDecimalAcc struct{ sum *apd.Decimal }
@@ -99,7 +98,7 @@ func (a *sumDecimalAcc) Add(args []types.Value) error {
 	}
 	return nil
 }
-func (a *sumDecimalAcc) Merge(o api.Accumulator) error {
+func (a *sumDecimalAcc) Merge(o env.Accumulator) error {
 	_, err := apd.BaseContext.Add(a.sum, a.sum, o.(*sumDecimalAcc).sum)
 	return err
 }
@@ -114,7 +113,7 @@ func (a *sumPositionAcc) Add(args []types.Value) error {
 	}
 	return a.inv.Add(p)
 }
-func (a *sumPositionAcc) Merge(o api.Accumulator) error {
+func (a *sumPositionAcc) Merge(o env.Accumulator) error {
 	for p := range o.(*sumPositionAcc).inv.All() {
 		if err := a.inv.Add(p); err != nil {
 			return err

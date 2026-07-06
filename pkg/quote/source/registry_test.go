@@ -1,4 +1,4 @@
-package quote
+package source
 
 import (
 	"fmt"
@@ -6,10 +6,9 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
-	"github.com/yugui/go-beancount/pkg/quote/api"
 )
 
-// fakeSource is a minimal api.Source for registry tests.
+// fakeSource is a minimal Source for registry tests.
 type fakeSource struct{ name string }
 
 func (f *fakeSource) Name() string { return f.name }
@@ -21,7 +20,7 @@ func withCleanRegistry(t *testing.T) {
 	t.Helper()
 	registryMu.Lock()
 	old := registry
-	registry = map[string]api.Source{}
+	registry = map[string]Source{}
 	registryMu.Unlock()
 	t.Cleanup(func() {
 		registryMu.Lock()
@@ -41,7 +40,7 @@ func TestRegister_RoundTrip(t *testing.T) {
 	t.Run("Lookup", func(t *testing.T) {
 		cases := []struct {
 			name string
-			want api.Source
+			want Source
 		}{
 			{"yahoo", yahoo},
 			{"google", google},

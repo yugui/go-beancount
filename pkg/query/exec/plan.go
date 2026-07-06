@@ -1,7 +1,7 @@
 package exec
 
 import (
-	"github.com/yugui/go-beancount/pkg/query/api"
+	"github.com/yugui/go-beancount/pkg/query/env"
 	"github.com/yugui/go-beancount/pkg/query/price"
 	"github.com/yugui/go-beancount/pkg/query/table"
 	"github.com/yugui/go-beancount/pkg/query/types"
@@ -18,7 +18,7 @@ type OutColumn struct {
 // fresh accumulator per group (built via newAcc) and the compiled scalar
 // argument expressions whose values are fed to Accumulator.Add.
 type aggSlot struct {
-	newAcc api.NewAccumulator
+	newAcc env.NewAccumulator
 	args   []cexpr
 }
 

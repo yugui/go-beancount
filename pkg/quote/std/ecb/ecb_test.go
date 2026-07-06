@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/quote/api"
+	"github.com/yugui/go-beancount/pkg/quote/source"
 )
 
 // fixedNow is the simulated current time used by tests. It is one day
@@ -67,8 +67,8 @@ func newTestSource(srv *httptest.Server) *Source {
 }
 
 // pairEUR builds a SourceQuery with EUR as the base.
-func pairEUR(qccy string) api.SourceQuery {
-	return api.SourceQuery{Pair: api.Pair{Commodity: "EUR", QuoteCurrency: qccy}}
+func pairEUR(qccy string) source.SourceQuery {
+	return source.SourceQuery{Pair: source.Pair{Commodity: "EUR", QuoteCurrency: qccy}}
 }
 
 func TestECB_Name(t *testing.T) {
@@ -78,15 +78,15 @@ func TestECB_Name(t *testing.T) {
 }
 
 func TestECB_ImplementsAllShapes(t *testing.T) {
-	var s api.Source = &Source{}
-	if _, ok := s.(api.LatestSource); !ok {
-		t.Errorf("ecb.Source does not satisfy api.LatestSource")
+	var s source.Source = &Source{}
+	if _, ok := s.(source.LatestSource); !ok {
+		t.Errorf("ecb.Source does not satisfy source.LatestSource")
 	}
-	if _, ok := s.(api.AtSource); !ok {
-		t.Errorf("ecb.Source does not satisfy api.AtSource")
+	if _, ok := s.(source.AtSource); !ok {
+		t.Errorf("ecb.Source does not satisfy source.AtSource")
 	}
-	if _, ok := s.(api.RangeSource); !ok {
-		t.Errorf("ecb.Source does not satisfy api.RangeSource")
+	if _, ok := s.(source.RangeSource); !ok {
+		t.Errorf("ecb.Source does not satisfy source.RangeSource")
 	}
 }
 
@@ -94,7 +94,7 @@ func TestECB_QuoteLatest(t *testing.T) {
 	srv := newTestServer(t, nil)
 	s := newTestSource(srv)
 
-	prices, diags, err := s.QuoteLatest(context.Background(), []api.SourceQuery{
+	prices, diags, err := s.QuoteLatest(context.Background(), []source.SourceQuery{
 		pairEUR("USD"),
 		pairEUR("JPY"),
 	})
@@ -130,8 +130,8 @@ func TestECB_QuoteLatest_NonEURBase(t *testing.T) {
 	srv := newTestServer(t, nil)
 	s := newTestSource(srv)
 
-	prices, diags, err := s.QuoteLatest(context.Background(), []api.SourceQuery{
-		{Pair: api.Pair{Commodity: "USD", QuoteCurrency: "JPY"}},
+	prices, diags, err := s.QuoteLatest(context.Background(), []source.SourceQuery{
+		{Pair: source.Pair{Commodity: "USD", QuoteCurrency: "JPY"}},
 		pairEUR("USD"),
 	})
 	if err != nil {
@@ -161,7 +161,7 @@ func TestECB_QuoteAt(t *testing.T) {
 	s := newTestSource(srv)
 
 	at := time.Date(2026, 4, 24, 0, 0, 0, 0, time.UTC)
-	prices, diags, err := s.QuoteAt(context.Background(), []api.SourceQuery{
+	prices, diags, err := s.QuoteAt(context.Background(), []source.SourceQuery{
 		pairEUR("USD"),
 		pairEUR("JPY"),
 	}, at)
@@ -182,7 +182,7 @@ func TestECB_QuoteAt(t *testing.T) {
 
 	// A date the fixture does not cover yields no prices and no diagnostic.
 	missing := time.Date(2026, 4, 22, 0, 0, 0, 0, time.UTC)
-	prices, diags, err = s.QuoteAt(context.Background(), []api.SourceQuery{pairEUR("USD")}, missing)
+	prices, diags, err = s.QuoteAt(context.Background(), []source.SourceQuery{pairEUR("USD")}, missing)
 	if err != nil {
 		t.Fatalf("QuoteAt(missing) err = %v", err)
 	}
@@ -205,7 +205,7 @@ func TestECB_QuoteAt_OlderThan90d(t *testing.T) {
 
 	// 2024-06-03 is well over 90 days before fixedNow (2026-04-26).
 	at := time.Date(2024, 6, 3, 0, 0, 0, 0, time.UTC)
-	prices, diags, err := s.QuoteAt(context.Background(), []api.SourceQuery{
+	prices, diags, err := s.QuoteAt(context.Background(), []source.SourceQuery{
 		pairEUR("USD"),
 		pairEUR("JPY"),
 	}, at)
@@ -229,7 +229,7 @@ func TestECB_QuoteRange(t *testing.T) {
 
 	start := time.Date(2026, 4, 23, 0, 0, 0, 0, time.UTC)
 	end := time.Date(2026, 4, 26, 0, 0, 0, 0, time.UTC) // half-open: 23, 24, 25
-	prices, diags, err := s.QuoteRange(context.Background(), []api.SourceQuery{
+	prices, diags, err := s.QuoteRange(context.Background(), []source.SourceQuery{
 		pairEUR("USD"),
 		pairEUR("JPY"),
 	}, start, end)
@@ -271,7 +271,7 @@ func TestECB_HTTPNon2xx(t *testing.T) {
 	})
 	s := newTestSource(srv)
 
-	_, _, err := s.QuoteLatest(context.Background(), []api.SourceQuery{pairEUR("USD")})
+	_, _, err := s.QuoteLatest(context.Background(), []source.SourceQuery{pairEUR("USD")})
 	if err == nil {
 		t.Fatalf("QuoteLatest err = nil, want non-nil")
 	}
@@ -292,7 +292,7 @@ func TestECB_QuoteAt_CachedHit_NoHTTP(t *testing.T) {
 	s := newTestSource(srv)
 
 	at := time.Date(2026, 4, 24, 0, 0, 0, 0, time.UTC)
-	queries := []api.SourceQuery{pairEUR("USD"), pairEUR("JPY")}
+	queries := []source.SourceQuery{pairEUR("USD"), pairEUR("JPY")}
 
 	if _, _, err := s.QuoteAt(context.Background(), queries, at); err != nil {
 		t.Fatalf("first QuoteAt: %v", err)
@@ -331,7 +331,7 @@ func TestECB_QuoteAt_WindfallHit(t *testing.T) {
 
 	// First call: USD only. The 90-day feed is downloaded once and
 	// every currency on every covered day is cached.
-	if _, _, err := s.QuoteAt(context.Background(), []api.SourceQuery{pairEUR("USD")}, at); err != nil {
+	if _, _, err := s.QuoteAt(context.Background(), []source.SourceQuery{pairEUR("USD")}, at); err != nil {
 		t.Fatalf("USD QuoteAt: %v", err)
 	}
 	if got := atomic.LoadInt64(&requests); got != 1 {
@@ -340,7 +340,7 @@ func TestECB_QuoteAt_WindfallHit(t *testing.T) {
 
 	// Second call: JPY on the same day. JPY was never queried before
 	// but its rate was returned in the same feed, so the cache hits.
-	prices, _, err := s.QuoteAt(context.Background(), []api.SourceQuery{pairEUR("JPY")}, at)
+	prices, _, err := s.QuoteAt(context.Background(), []source.SourceQuery{pairEUR("JPY")}, at)
 	if err != nil {
 		t.Fatalf("JPY QuoteAt: %v", err)
 	}
@@ -381,7 +381,7 @@ func TestECB_CtxCancelled(t *testing.T) {
 		<-ready
 		cancel()
 	}()
-	_, _, err := s.QuoteLatest(ctx, []api.SourceQuery{pairEUR("USD")})
+	_, _, err := s.QuoteLatest(ctx, []source.SourceQuery{pairEUR("USD")})
 	<-done
 	if err == nil {
 		t.Fatalf("QuoteLatest err = nil, want context cancellation error")

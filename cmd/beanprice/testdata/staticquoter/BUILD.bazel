@@ -22,8 +22,7 @@ go_binary(
     deps = [
         "//pkg/core/ast",
         "//pkg/ext/goplug",
-        "//pkg/quote",
-        "//pkg/quote/api",
+        "//pkg/quote/source",
         "@com_github_cockroachdb_apd_v3//:apd",
     ],
 )

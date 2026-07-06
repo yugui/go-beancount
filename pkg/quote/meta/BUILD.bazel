@@ -7,7 +7,7 @@ go_library(
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/core/ast",
-        "//pkg/quote/api",
+        "//pkg/quote/source",
     ],
 )
 
@@ -17,7 +17,7 @@ go_test(
     embed = [":meta"],
     deps = [
         "//pkg/core/ast",
-        "//pkg/quote/api",
+        "//pkg/quote/source",
         "@com_github_google_go_cmp//cmp",
         "@com_github_google_go_cmp//cmp/cmpopts",
     ],

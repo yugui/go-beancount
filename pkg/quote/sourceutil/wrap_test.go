@@ -7,40 +7,40 @@ import (
 	"time"
 
 	"github.com/cockroachdb/apd/v3"
-	"github.com/yugui/go-beancount/pkg/quote/api"
+	"github.com/yugui/go-beancount/pkg/quote/source"
 )
 
 func TestWrapSingleCellShapeAndName(t *testing.T) {
-	src := WrapSingleCell("test", func(context.Context, api.Pair, time.Time) (apd.Decimal, error) {
+	src := WrapSingleCell("test", func(context.Context, source.Pair, time.Time) (apd.Decimal, error) {
 		return apd.Decimal{}, nil
 	})
 	if got := src.Name(); got != "test" {
 		t.Errorf("Name() = %q, want %q", got, "test")
 	}
-	if _, ok := any(src).(api.AtSource); !ok {
-		t.Errorf("WrapSingleCell return value does not satisfy api.AtSource")
+	if _, ok := any(src).(source.AtSource); !ok {
+		t.Errorf("WrapSingleCell return value does not satisfy source.AtSource")
 	}
-	if _, ok := any(src).(api.LatestSource); ok {
-		t.Errorf("WrapSingleCell return value unexpectedly satisfies api.LatestSource")
+	if _, ok := any(src).(source.LatestSource); ok {
+		t.Errorf("WrapSingleCell return value unexpectedly satisfies source.LatestSource")
 	}
-	if _, ok := any(src).(api.RangeSource); ok {
-		t.Errorf("WrapSingleCell return value unexpectedly satisfies api.RangeSource")
+	if _, ok := any(src).(source.RangeSource); ok {
+		t.Errorf("WrapSingleCell return value unexpectedly satisfies source.RangeSource")
 	}
 }
 
 func TestWrapSingleCellInvokesPerQueryInOrder(t *testing.T) {
-	var calls []api.Pair
-	src := WrapSingleCell("test", func(_ context.Context, p api.Pair, at time.Time) (apd.Decimal, error) {
+	var calls []source.Pair
+	src := WrapSingleCell("test", func(_ context.Context, p source.Pair, at time.Time) (apd.Decimal, error) {
 		calls = append(calls, p)
 		var d apd.Decimal
 		_, _, _ = d.SetString("1.5")
 		return d, nil
 	})
 	at := utcDate(2024, time.January, 5)
-	queries := []api.SourceQuery{
-		{Pair: api.Pair{Commodity: "AAPL", QuoteCurrency: "USD"}, Symbol: "AAPL"},
-		{Pair: api.Pair{Commodity: "GOOG", QuoteCurrency: "USD"}, Symbol: "GOOG"},
-		{Pair: api.Pair{Commodity: "MSFT", QuoteCurrency: "USD"}, Symbol: "MSFT"},
+	queries := []source.SourceQuery{
+		{Pair: source.Pair{Commodity: "AAPL", QuoteCurrency: "USD"}, Symbol: "AAPL"},
+		{Pair: source.Pair{Commodity: "GOOG", QuoteCurrency: "USD"}, Symbol: "GOOG"},
+		{Pair: source.Pair{Commodity: "MSFT", QuoteCurrency: "USD"}, Symbol: "MSFT"},
 	}
 	prices, diags, err := src.QuoteAt(context.Background(), queries, at)
 	if err != nil {
@@ -66,7 +66,7 @@ func TestWrapSingleCellInvokesPerQueryInOrder(t *testing.T) {
 }
 
 func TestWrapSingleCellPerCellErrorBecomesDiagnostic(t *testing.T) {
-	src := WrapSingleCell("test", func(_ context.Context, p api.Pair, _ time.Time) (apd.Decimal, error) {
+	src := WrapSingleCell("test", func(_ context.Context, p source.Pair, _ time.Time) (apd.Decimal, error) {
 		if p.Commodity == "BAD" {
 			return apd.Decimal{}, errors.New("boom")
 		}
@@ -75,10 +75,10 @@ func TestWrapSingleCellPerCellErrorBecomesDiagnostic(t *testing.T) {
 		return d, nil
 	})
 	at := utcDate(2024, time.January, 5)
-	queries := []api.SourceQuery{
-		{Pair: api.Pair{Commodity: "AAPL", QuoteCurrency: "USD"}, Symbol: "AAPL"},
-		{Pair: api.Pair{Commodity: "BAD", QuoteCurrency: "USD"}, Symbol: "BAD"},
-		{Pair: api.Pair{Commodity: "GOOG", QuoteCurrency: "USD"}, Symbol: "GOOG"},
+	queries := []source.SourceQuery{
+		{Pair: source.Pair{Commodity: "AAPL", QuoteCurrency: "USD"}, Symbol: "AAPL"},
+		{Pair: source.Pair{Commodity: "BAD", QuoteCurrency: "USD"}, Symbol: "BAD"},
+		{Pair: source.Pair{Commodity: "GOOG", QuoteCurrency: "USD"}, Symbol: "GOOG"},
 	}
 	prices, diags, err := src.QuoteAt(context.Background(), queries, at)
 	if err != nil {
@@ -95,11 +95,11 @@ func TestWrapSingleCellPerCellErrorBecomesDiagnostic(t *testing.T) {
 func TestWrapSingleCellHonoursCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	src := WrapSingleCell("test", func(context.Context, api.Pair, time.Time) (apd.Decimal, error) {
+	src := WrapSingleCell("test", func(context.Context, source.Pair, time.Time) (apd.Decimal, error) {
 		t.Fatal("fn should not be called when ctx is already cancelled")
 		return apd.Decimal{}, nil
 	})
-	queries := []api.SourceQuery{{Pair: api.Pair{Commodity: "X", QuoteCurrency: "USD"}}}
+	queries := []source.SourceQuery{{Pair: source.Pair{Commodity: "X", QuoteCurrency: "USD"}}}
 	_, _, err := src.QuoteAt(ctx, queries, utcDate(2024, time.January, 5))
 	if !errors.Is(err, context.Canceled) {
 		t.Errorf("err = %v, want context.Canceled", err)

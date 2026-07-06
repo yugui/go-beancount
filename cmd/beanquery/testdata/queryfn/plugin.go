@@ -7,7 +7,6 @@ package main
 
 import (
 	"github.com/yugui/go-beancount/pkg/ext/goplug"
-	"github.com/yugui/go-beancount/pkg/query/api"
 	"github.com/yugui/go-beancount/pkg/query/env"
 	"github.com/yugui/go-beancount/pkg/query/types"
 )
@@ -27,12 +26,12 @@ var Manifest = goplug.Manifest{
 // InitPlugin is called by goplug.Load. It registers the niladic scalar
 // plugin_answer() -> 42 so the host can resolve it during query compilation.
 func InitPlugin() error {
-	env.Register(api.Function{
+	env.Register(env.Function{
 		Name:   "plugin_answer",
 		In:     nil,
 		Out:    types.Int,
-		Flavor: api.ScalarFlavor,
-		Scalar: api.Pure(func(_ []types.Value) (types.Value, error) {
+		Flavor: env.ScalarFlavor,
+		Scalar: env.Pure(func(_ []types.Value) (types.Value, error) {
 			return types.NewInt(42), nil
 		}),
 	})

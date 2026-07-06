@@ -15,7 +15,7 @@ import (
 // price [Map] for rate lookups and the directives [directives.Index] for
 // account/currency directive context (open/close dates, directive metadata,
 // account-type sign/sort-key). The struct is the seam for future additions. A
-// context-free function receives it and ignores it (see api.Pure).
+// context-free function receives it and ignores it (see env.Pure).
 type QueryContext struct {
 	Prices *Map
 	Dirs   *directives.Index

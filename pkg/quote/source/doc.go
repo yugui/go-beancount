@@ -1,15 +1,15 @@
-// Package api defines the stable interface shared between the
-// orchestrator in pkg/quote, source authors writing in-tree quoters,
-// and out-of-tree goplug (the mechanism for loading out-of-tree
-// quoters from `.so` files at runtime) plugins that contribute
-// additional sources.
+// Package source defines the quote-source contract and registry shared
+// between the orchestrator in pkg/quote, in-tree quoters, and goplug
+// (the mechanism for loading out-of-tree quoters from `.so` files at
+// runtime) plugins that contribute additional sources.
 //
-// It contains only declarative types — addressing units (Pair,
+// It contains the declarative types — addressing units (Pair,
 // SourceRef, SourceQuery), the request shape (PriceRequest, Mode),
 // and the Source base interface together with the optional
-// LatestSource, AtSource, and RangeSource sub-interfaces. Concrete
-// fetching logic, registry management, and orchestration live in
-// other packages that import this one.
+// LatestSource, AtSource, and RangeSource sub-interfaces — plus the
+// package-global registry (Register, Lookup, Names, GlobalRegistry)
+// that sources install themselves into. Fetching logic and
+// orchestration remain in pkg/quote, which depends on this package.
 //
 // This package is part of the goplug ABI surface: any incompatible
 // change to the types or interfaces declared here requires a
@@ -50,4 +50,4 @@
 // source-physical (QuoteCurrency, Symbol) addressing units, so a
 // follow-up Quote* call for a different pair on the same day can
 // short-circuit the network.
-package api
+package source

@@ -3,7 +3,7 @@ package exec
 import (
 	"github.com/yugui/go-beancount/pkg/core/ast"
 	"github.com/yugui/go-beancount/pkg/ledger/inventory"
-	"github.com/yugui/go-beancount/pkg/query/api"
+	"github.com/yugui/go-beancount/pkg/query/env"
 	"github.com/yugui/go-beancount/pkg/query/price"
 	"github.com/yugui/go-beancount/pkg/query/table"
 	"github.com/yugui/go-beancount/pkg/query/types"
@@ -104,7 +104,7 @@ func (e *entryAttrExpr) eval(ctx *evalCtx) (types.Value, error) {
 
 // scalarExpr applies a resolved scalar overload to its argument exprs.
 type scalarExpr struct {
-	fn   api.Scalar
+	fn   env.Scalar
 	args []cexpr
 	out  types.Type
 }

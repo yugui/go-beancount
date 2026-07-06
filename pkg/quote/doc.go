@@ -54,7 +54,7 @@
 //
 //   - Plugin loading reuses pkg/ext/goplug directly. There is no
 //     quote-specific loader: an out-of-tree quoter ships as a goplug
-//     `.so` file whose InitPlugin callback calls quote.Register.
+//     `.so` file whose InitPlugin callback calls source.Register.
 //     External-process quoters (extproc) are deferred until Phase 6c
 //     lands.
 //
@@ -80,12 +80,12 @@
 // Out-of-tree quoters ship as goplug `.so` files. The full workflow
 // for authoring one:
 //
-//  1. Implement an [api.Source] (and any of [api.LatestSource],
-//     [api.AtSource], [api.RangeSource] you need to support).
+//  1. Implement a [source.Source] (and any of [source.LatestSource],
+//     [source.AtSource], [source.RangeSource] you need to support).
 //  2. In a `package main` Go file, export
 //     `Manifest [github.com/yugui/go-beancount/pkg/ext/goplug.Manifest]`
 //     and `func InitPlugin() error`.
-//  3. From InitPlugin, call quote.Register(name, source).
+//  3. From InitPlugin, call source.Register(name, src).
 //  4. Build with `go build -buildmode=plugin -o quoter.so ./path/to/plugin`.
 //  5. Pass `--plugin /abs/path/to/quoter.so` to beanprice.
 //
@@ -96,6 +96,6 @@
 //
 // The cmd/beanprice/testdata/staticquoter fixture is the canonical
 // reference implementation: every required symbol and the
-// quote.Register call from InitPlugin are present in roughly fifty
+// source.Register call from InitPlugin are present in roughly fifty
 // lines.
 package quote

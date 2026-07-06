@@ -7,7 +7,7 @@ import (
 
 	"github.com/cockroachdb/apd/v3"
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/quote/api"
+	"github.com/yugui/go-beancount/pkg/quote/source"
 )
 
 func TestWeekdaysOnlyExcludesWeekend(t *testing.T) {
@@ -35,7 +35,7 @@ func TestDateRangeIterCallsAtPerWeekday(t *testing.T) {
 	var seenDates []time.Time
 	at := &fakeAt{
 		name: "fx",
-		handle: func(_ context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handle: func(_ context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			seenDates = append(seenDates, at)
 			out := make([]ast.Price, 0, len(q))
 			for _, qq := range q {
@@ -52,17 +52,17 @@ func TestDateRangeIterCallsAtPerWeekday(t *testing.T) {
 	}
 	rs := DateRangeIter(at, WeekdaysOnly)
 
-	if _, ok := any(rs).(api.RangeSource); !ok {
-		t.Errorf("DateRangeIter return value does not satisfy api.RangeSource")
+	if _, ok := any(rs).(source.RangeSource); !ok {
+		t.Errorf("DateRangeIter return value does not satisfy source.RangeSource")
 	}
-	if _, ok := any(rs).(api.AtSource); !ok {
-		t.Errorf("DateRangeIter return value does not satisfy api.AtSource (inherited)")
+	if _, ok := any(rs).(source.AtSource); !ok {
+		t.Errorf("DateRangeIter return value does not satisfy source.AtSource (inherited)")
 	}
 
 	// 2024-01-05 (Fri) through 2024-01-10 (Wed): Fri, Mon, Tue (5/6/7 -> Fri Sat Sun, then 8/9/10 = Mon Tue Wed; end exclusive at Wed 10).
 	start := utcDate(2024, time.January, 5)
 	end := utcDate(2024, time.January, 10) // exclusive
-	queries := []api.SourceQuery{{Pair: api.Pair{Commodity: "EUR", QuoteCurrency: "USD"}, Symbol: "EUR"}}
+	queries := []source.SourceQuery{{Pair: source.Pair{Commodity: "EUR", QuoteCurrency: "USD"}, Symbol: "EUR"}}
 	prices, _, err := rs.QuoteRange(context.Background(), queries, start, end)
 	if err != nil {
 		t.Fatalf("QuoteRange returned error: %v", err)
@@ -96,7 +96,7 @@ func TestDateRangeIterHalfOpen(t *testing.T) {
 	var seen []time.Time
 	at := &fakeAt{
 		name: "all",
-		handle: func(_ context.Context, _ []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handle: func(_ context.Context, _ []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			seen = append(seen, at)
 			return nil, nil, nil
 		},
@@ -122,13 +122,13 @@ func TestDateRangeIterDelegatesAt(t *testing.T) {
 	calledAt := false
 	at := &fakeAt{
 		name: "x",
-		handle: func(context.Context, []api.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handle: func(context.Context, []source.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			calledAt = true
 			return nil, nil, nil
 		},
 	}
 	rs := DateRangeIter(at, AllDays)
-	asAt, ok := rs.(api.AtSource)
+	asAt, ok := rs.(source.AtSource)
 	if !ok {
 		t.Fatalf("DateRangeIter return value is not an AtSource")
 	}

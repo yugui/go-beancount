@@ -1,7 +1,6 @@
 package sprout
 
 import (
-	"github.com/yugui/go-beancount/pkg/query/api"
 	"github.com/yugui/go-beancount/pkg/query/env"
 	"github.com/yugui/go-beancount/pkg/query/types"
 )
@@ -45,11 +44,11 @@ func coalesce(out types.Type) func([]types.Value) (types.Value, error) {
 }
 
 func registerScalar(name string, in []types.Type, out types.Type, fn func([]types.Value) (types.Value, error)) {
-	env.Register(api.Function{
+	env.Register(env.Function{
 		Name:   name,
 		In:     in,
 		Out:    out,
-		Flavor: api.ScalarFlavor,
-		Scalar: api.Pure(fn),
+		Flavor: env.ScalarFlavor,
+		Scalar: env.Pure(fn),
 	})
 }

@@ -5,7 +5,6 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/yugui/go-beancount/pkg/query/api"
 	"github.com/yugui/go-beancount/pkg/query/env"
 	"github.com/yugui/go-beancount/pkg/query/types"
 )
@@ -13,23 +12,23 @@ import (
 // The registry is process-global with no reset hook, so every test uses
 // function names unique to that test to avoid cross-test collisions.
 
-func scalarFn(name string, in []types.Type, out types.Type) api.Function {
-	return api.Function{
+func scalarFn(name string, in []types.Type, out types.Type) env.Function {
+	return env.Function{
 		Name:   name,
 		In:     in,
 		Out:    out,
-		Flavor: api.ScalarFlavor,
-		Scalar: api.Pure(func([]types.Value) (types.Value, error) { return types.Null(out), nil }),
+		Flavor: env.ScalarFlavor,
+		Scalar: env.Pure(func([]types.Value) (types.Value, error) { return types.Null(out), nil }),
 	}
 }
 
-func aggregatorFn(name string, in []types.Type, out types.Type) api.Function {
-	return api.Function{
+func aggregatorFn(name string, in []types.Type, out types.Type) env.Function {
+	return env.Function{
 		Name:       name,
 		In:         in,
 		Out:        out,
-		Flavor:     api.AggregatorFlavor,
-		Aggregator: func() api.Accumulator { return nil },
+		Flavor:     env.AggregatorFlavor,
+		Aggregator: func() env.Accumulator { return nil },
 	}
 }
 
@@ -86,30 +85,30 @@ func TestRegister_CaseInsensitiveName(t *testing.T) {
 }
 
 func TestRegister_MalformedDescriptorPanics(t *testing.T) {
-	cases := map[string]api.Function{
+	cases := map[string]env.Function{
 		"scalar without impl": {
 			Name: "TestRegister_Malformed_a", In: []types.Type{types.Int}, Out: types.Int,
-			Flavor: api.ScalarFlavor,
+			Flavor: env.ScalarFlavor,
 		},
 		"scalar with aggregator": {
 			Name: "TestRegister_Malformed_b", In: []types.Type{types.Int}, Out: types.Int,
-			Flavor:     api.ScalarFlavor,
-			Scalar:     api.Pure(func([]types.Value) (types.Value, error) { return nil, nil }),
-			Aggregator: func() api.Accumulator { return nil },
+			Flavor:     env.ScalarFlavor,
+			Scalar:     env.Pure(func([]types.Value) (types.Value, error) { return nil, nil }),
+			Aggregator: func() env.Accumulator { return nil },
 		},
 		"aggregator without impl": {
 			Name: "TestRegister_Malformed_c", In: []types.Type{types.Int}, Out: types.Int,
-			Flavor: api.AggregatorFlavor,
+			Flavor: env.AggregatorFlavor,
 		},
 		"aggregator with scalar": {
 			Name: "TestRegister_Malformed_d", In: []types.Type{types.Int}, Out: types.Int,
-			Flavor:     api.AggregatorFlavor,
-			Scalar:     api.Pure(func([]types.Value) (types.Value, error) { return nil, nil }),
-			Aggregator: func() api.Accumulator { return nil },
+			Flavor:     env.AggregatorFlavor,
+			Scalar:     env.Pure(func([]types.Value) (types.Value, error) { return nil, nil }),
+			Aggregator: func() env.Accumulator { return nil },
 		},
 		"unknown flavor": {
 			Name: "TestRegister_Malformed_e", In: []types.Type{types.Int}, Out: types.Int,
-			Flavor: api.Flavor(99),
+			Flavor: env.Flavor(99),
 		},
 	}
 	for name, fn := range cases {
@@ -127,7 +126,7 @@ func TestRegister_AggregatorRoundTrips(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Resolve: %v", err)
 	}
-	if got.Flavor != api.AggregatorFlavor || got.Aggregator == nil {
+	if got.Flavor != env.AggregatorFlavor || got.Aggregator == nil {
 		t.Errorf("resolved overload is not a usable aggregator: %+v", got)
 	}
 }

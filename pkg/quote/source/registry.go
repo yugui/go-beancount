@@ -1,11 +1,9 @@
-package quote
+package source
 
 import (
 	"fmt"
 	"sort"
 	"sync"
-
-	"github.com/yugui/go-beancount/pkg/quote/api"
 )
 
 // registry maps source names to their implementations. Population
@@ -14,7 +12,7 @@ import (
 // goroutines spawned by Fetch, hence the RWMutex.
 var (
 	registryMu sync.RWMutex
-	registry   = map[string]api.Source{}
+	registry   = map[string]Source{}
 )
 
 // Registry is the lookup interface used by Fetch so callers can
@@ -23,7 +21,7 @@ var (
 type Registry interface {
 	// Lookup returns the registered source for name. The second
 	// return value is false if no such source is registered.
-	Lookup(name string) (api.Source, bool)
+	Lookup(name string) (Source, bool)
 }
 
 // Register installs s under the given name in the package-global
@@ -36,7 +34,7 @@ type Registry interface {
 // source is emulating one (e.g. "yahoo", "google"); otherwise it is
 // the Go fully-qualified package path of the implementing package, to
 // avoid collisions across independently developed plugins.
-func Register(name string, s api.Source) {
+func Register(name string, s Source) {
 	registryMu.Lock()
 	defer registryMu.Unlock()
 	if _, exists := registry[name]; exists {
@@ -47,7 +45,7 @@ func Register(name string, s api.Source) {
 
 // Lookup returns the registered source for name. The second return
 // value is false if no such source is registered.
-func Lookup(name string) (api.Source, bool) {
+func Lookup(name string) (Source, bool) {
 	registryMu.RLock()
 	defer registryMu.RUnlock()
 	s, ok := registry[name]
@@ -72,7 +70,7 @@ func Names() []string {
 // package-global registry through the Registry interface.
 type globalRegistry struct{}
 
-func (globalRegistry) Lookup(name string) (api.Source, bool) {
+func (globalRegistry) Lookup(name string) (Source, bool) {
 	return Lookup(name)
 }
 
