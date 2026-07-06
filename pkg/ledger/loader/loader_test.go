@@ -12,7 +12,7 @@ import (
 	"github.com/cockroachdb/apd/v3"
 	"github.com/google/go-cmp/cmp"
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/loader"
+	"github.com/yugui/go-beancount/pkg/ledger/loader"
 )
 
 // astCmpOpts holds semantic comparers for cmp.Diff over AST values

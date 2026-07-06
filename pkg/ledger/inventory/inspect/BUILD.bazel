@@ -18,6 +18,6 @@ go_test(
         ":inspect",
         "//pkg/core/ast",
         "//pkg/ledger/inventory",
-        "//pkg/loader",
+        "//pkg/ledger/loader",
     ],
 )

@@ -10,7 +10,7 @@ import (
 	"github.com/yugui/go-beancount/pkg/core/ast"
 	"github.com/yugui/go-beancount/pkg/ledger/inventory"
 	"github.com/yugui/go-beancount/pkg/ledger/inventory/inspect"
-	"github.com/yugui/go-beancount/pkg/loader"
+	"github.com/yugui/go-beancount/pkg/ledger/loader"
 )
 
 // loadLedger writes src to a temp file and loads it through the full pipeline

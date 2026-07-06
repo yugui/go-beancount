@@ -27,7 +27,7 @@
 // under its canonical name, so a beancount `plugin "..."` directive can
 // activate it.
 //
-// The simplest way to load and validate a ledger is via pkg/loader:
+// The simplest way to load and validate a ledger is via pkg/ledger/loader:
 //
 //	ledger, err := loader.LoadFile(ctx, "main.beancount")
 //	// ledger.Diagnostics carries every problem found.

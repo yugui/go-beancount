@@ -25,7 +25,7 @@ import (
 	"github.com/yugui/go-beancount/pkg/core/ast"
 	"github.com/yugui/go-beancount/pkg/ext/goplug"
 	"github.com/yugui/go-beancount/pkg/ext/goplug/goplugflag"
-	"github.com/yugui/go-beancount/pkg/loader"
+	"github.com/yugui/go-beancount/pkg/ledger/loader"
 	"github.com/yugui/go-beancount/pkg/quote"
 	"github.com/yugui/go-beancount/pkg/quote/api"
 	"github.com/yugui/go-beancount/pkg/quote/meta"

@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "booking",
     srcs = ["plugin.go"],
-    importpath = "github.com/yugui/go-beancount/pkg/loader/booking",
+    importpath = "github.com/yugui/go-beancount/pkg/ledger/loader/internal/booking",
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/core/ast",

@@ -66,12 +66,12 @@ import (
 	"io"
 
 	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/ledger/loader/internal/booking"
 	"github.com/yugui/go-beancount/pkg/ledger/postproc"
 	"github.com/yugui/go-beancount/pkg/ledger/validation/balance"
 	"github.com/yugui/go-beancount/pkg/ledger/validation/document"
 	"github.com/yugui/go-beancount/pkg/ledger/validation/pad"
 	"github.com/yugui/go-beancount/pkg/ledger/validation/validations"
-	"github.com/yugui/go-beancount/pkg/loader/booking"
 )
 
 // pluginProcessingModeOption is the beancount option key whose value selects

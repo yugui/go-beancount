@@ -4,7 +4,7 @@
 // standard Balance directives covering every commodity the account
 // could plausibly hold at the Custom's position. Evaluation of those
 // Balance directives, including any pad bridging, is delegated to the
-// downstream pad→balance pipeline in [pkg/loader] postBuiltins.
+// downstream pad→balance pipeline in [pkg/ledger/loader] postBuiltins.
 //
 // Upstream source:
 //

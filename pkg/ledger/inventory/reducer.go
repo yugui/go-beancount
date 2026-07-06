@@ -95,7 +95,7 @@ type VisitFunc func(
 // from inputs the grammar cannot produce. When non-nil it halts
 // further iteration; the directives slice contains the prefix
 // processed so far and diagnostics carries every finding collected
-// before the halt. The booking adapter in pkg/loader/booking
+// before the halt. The booking adapter in pkg/ledger/loader/internal/booking
 // translates this error into a [ast.Diagnostic] with
 // [CodeInternalError] so the rest of the load pipeline can surface
 // it alongside other findings.

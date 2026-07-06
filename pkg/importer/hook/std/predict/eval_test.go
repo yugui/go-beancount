@@ -9,7 +9,7 @@ import (
 	"github.com/yugui/go-beancount/pkg/core/printer"
 	"github.com/yugui/go-beancount/pkg/importer/hook"
 	"github.com/yugui/go-beancount/pkg/importer/hook/std/predict"
-	"github.com/yugui/go-beancount/pkg/loader"
+	"github.com/yugui/go-beancount/pkg/ledger/loader"
 )
 
 // TestLeaveOneOutAccuracy is the accuracy harness: it holds out each training

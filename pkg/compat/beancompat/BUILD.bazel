@@ -36,7 +36,7 @@ go_test(
     data = ["@beancompat//:check_fixtures"],  # keep
     embed = [":beancompat"],
     gotags = ["beancompat_fixtures"],  # keep
-    deps = ["//pkg/loader"],
+    deps = ["//pkg/ledger/loader"],
 )
 
 go_test(

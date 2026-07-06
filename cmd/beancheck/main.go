@@ -28,7 +28,7 @@ import (
 	"github.com/yugui/go-beancount/pkg/core/ast"
 	"github.com/yugui/go-beancount/pkg/ext/goplug"
 	"github.com/yugui/go-beancount/pkg/ext/goplug/goplugflag"
-	"github.com/yugui/go-beancount/pkg/loader"
+	"github.com/yugui/go-beancount/pkg/ledger/loader"
 
 	// Side-effect: register every plugin shipped under
 	// pkg/ledger/postproc/std and pkg/ledger/postproc/sprout so plugin

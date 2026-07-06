@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/loader"
+	"github.com/yugui/go-beancount/pkg/ledger/loader"
 )
 
 func TestLoadFile_OverlayReplacesDisk(t *testing.T) {

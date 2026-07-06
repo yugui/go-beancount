@@ -12,9 +12,9 @@ go_binary(
         "//pkg/core/ast",
         "//pkg/ext/goplug",
         "//pkg/ext/goplug/goplugflag",
+        "//pkg/ledger/loader",
         "//pkg/ledger/postproc/sprout",
         "//pkg/ledger/postproc/std",
-        "//pkg/loader",
     ],
 )
 
@@ -29,9 +29,9 @@ go_test(
         "//pkg/core/ast",
         "//pkg/ext/goplug",
         "//pkg/ext/goplug/goplugflag",
+        "//pkg/ledger/loader",
         "//pkg/ledger/postproc/sprout",
         "//pkg/ledger/postproc/std",
-        "//pkg/loader",
     ],
 )
 

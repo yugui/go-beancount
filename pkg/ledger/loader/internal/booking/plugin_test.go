@@ -10,8 +10,8 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/ledger/loader/internal/booking"
 	"github.com/yugui/go-beancount/pkg/ledger/postproc"
-	"github.com/yugui/go-beancount/pkg/loader/booking"
 )
 
 // astCmpOpts is the standard option set for deep-comparing AST values.

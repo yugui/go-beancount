@@ -5,7 +5,7 @@ package beancompat
 import (
 	"testing"
 
-	"github.com/yugui/go-beancount/pkg/loader"
+	"github.com/yugui/go-beancount/pkg/ledger/loader"
 )
 
 // TestCheckFixtures drives the check-tier beancompat suite. It mirrors

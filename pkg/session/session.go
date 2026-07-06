@@ -9,7 +9,7 @@ import (
 	"sync"
 
 	"github.com/yugui/go-beancount/pkg/core/ast"
-	"github.com/yugui/go-beancount/pkg/loader"
+	"github.com/yugui/go-beancount/pkg/ledger/loader"
 )
 
 // ErrSessionClosed is returned by state-changing methods after [Session.Close].

@@ -6,16 +6,16 @@ go_library(
         "loader.go",
         "option.go",
     ],
-    importpath = "github.com/yugui/go-beancount/pkg/loader",
+    importpath = "github.com/yugui/go-beancount/pkg/ledger/loader",
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/core/ast",
+        "//pkg/ledger/loader/internal/booking",
         "//pkg/ledger/postproc",
         "//pkg/ledger/validation/balance",
         "//pkg/ledger/validation/document",
         "//pkg/ledger/validation/pad",
         "//pkg/ledger/validation/validations",
-        "//pkg/loader/booking",
     ],
 )
 

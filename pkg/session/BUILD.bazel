@@ -10,7 +10,7 @@ go_library(
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/core/ast",
-        "//pkg/loader",
+        "//pkg/ledger/loader",
     ],
 )
 
@@ -23,6 +23,6 @@ go_test(
     embed = [":session"],
     deps = [
         "//pkg/core/ast",
-        "//pkg/loader",
+        "//pkg/ledger/loader",
     ],
 )

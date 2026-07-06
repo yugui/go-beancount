@@ -63,7 +63,7 @@ const (
 	// The inventory package itself never constructs a diagnostic with
 	// this code. Internal bugs flow up as plain `error` values
 	// (typically via [fmt.Errorf]) and the booking adapter in
-	// pkg/loader/booking translates them once into a [ast.Diagnostic]
+	// pkg/ledger/loader/internal/booking translates them once into a [ast.Diagnostic]
 	// with this code so a multi-diagnostic report still reaches the
 	// user with the other findings.
 	CodeInternalError = "internal-error"

@@ -9,7 +9,7 @@ go_library(
         "//pkg/core/ast",
         "//pkg/ext/goplug",
         "//pkg/ext/goplug/goplugflag",
-        "//pkg/loader",
+        "//pkg/ledger/loader",
         "//pkg/quote",
         "//pkg/quote/api",
         "//pkg/quote/meta",

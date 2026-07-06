@@ -28,7 +28,7 @@ import (
 	"os"
 
 	"github.com/yugui/go-beancount/pkg/compat/beancompat"
-	"github.com/yugui/go-beancount/pkg/loader"
+	"github.com/yugui/go-beancount/pkg/ledger/loader"
 )
 
 func main() {
