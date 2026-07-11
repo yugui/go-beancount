@@ -6,7 +6,7 @@
 //
 //	beanquery [flags] <ledger-file> <query>
 //
-// It loads <ledger-file> through pkg/loader, reports any ledger
+// It loads <ledger-file> through pkg/ledger/loader, reports any ledger
 // diagnostics to stderr in the canonical
 // "<path>:<line>:<col>: <severity>: <message>" form, then compiles and
 // runs <query> through pkg/query and writes the result to stdout.
@@ -16,7 +16,7 @@
 // so it must be quoted on the shell.
 //
 // beanquery is glue only: all loading, compilation, and evaluation live
-// in pkg/loader and pkg/query. The built-in query functions are
+// in pkg/ledger/loader and pkg/query. The built-in query functions are
 // activated by the blank import of pkg/query/env/std below; without it
 // the engine has no registered functions and any sum(...)/year(...)
 // query fails to compile.
@@ -26,7 +26,7 @@
 // BEANCOUNT_PLUGINS environment variable (a path-list-separated list, like
 // PATH). A plugin's InitPlugin registers query functions via
 // pkg/query/env.Register so that queries naming them compile, and/or
-// post-processors via pkg/ext/postproc.Register so that plugin directives
+// post-processors via pkg/ledger/postproc.Register so that plugin directives
 // naming them resolve.
 //
 // Run "beanquery -h" for the flag set and the exit-code table.
@@ -43,10 +43,10 @@ import (
 
 	"github.com/mattn/go-runewidth"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 	"github.com/yugui/go-beancount/pkg/ext/goplug"
 	"github.com/yugui/go-beancount/pkg/ext/goplug/goplugflag"
-	"github.com/yugui/go-beancount/pkg/loader"
+	"github.com/yugui/go-beancount/pkg/ledger/loader"
 	"github.com/yugui/go-beancount/pkg/query"
 	"github.com/yugui/go-beancount/pkg/query/types"
 
@@ -54,8 +54,8 @@ import (
 	// directives in the loaded ledger resolve while loader.LoadFile runs
 	// the booking/validation pipeline. std is the ported beancount plugin
 	// library; sprout is the ported beansprout plugin library.
-	_ "github.com/yugui/go-beancount/pkg/ext/postproc/sprout"
-	_ "github.com/yugui/go-beancount/pkg/ext/postproc/std"
+	_ "github.com/yugui/go-beancount/pkg/ledger/postproc/sprout"
+	_ "github.com/yugui/go-beancount/pkg/ledger/postproc/std"
 
 	// Activate the built-in BQL query functions; the engine registers
 	// none on its own, so these blank imports are load-bearing. std is

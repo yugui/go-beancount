@@ -25,21 +25,21 @@ import (
 	"os"
 	"sort"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 	"github.com/yugui/go-beancount/pkg/ext/goplug"
 	"github.com/yugui/go-beancount/pkg/ext/goplug/goplugflag"
-	"github.com/yugui/go-beancount/pkg/loader"
+	"github.com/yugui/go-beancount/pkg/ledger/loader"
 
 	// Side-effect: register every plugin shipped under
-	// pkg/ext/postproc/std and pkg/ext/postproc/sprout so plugin
+	// pkg/ledger/postproc/std and pkg/ledger/postproc/sprout so plugin
 	// directives that name the upstream Python module path (e.g.
 	// "beancount.plugins.check_closing" or
 	// "beansprout.plugins.check_metadata") resolve through the
 	// postproc registry. Subset selection by blank-importing
 	// individual subpackages remains available to callers that build
 	// their own loader frontend.
-	_ "github.com/yugui/go-beancount/pkg/ext/postproc/sprout"
-	_ "github.com/yugui/go-beancount/pkg/ext/postproc/std"
+	_ "github.com/yugui/go-beancount/pkg/ledger/postproc/sprout"
+	_ "github.com/yugui/go-beancount/pkg/ledger/postproc/std"
 )
 
 var (

@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 	"github.com/yugui/go-beancount/pkg/importer/std/csvbase"
 )
 

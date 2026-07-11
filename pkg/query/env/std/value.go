@@ -2,9 +2,8 @@ package std
 
 import (
 	"github.com/cockroachdb/apd/v3"
-	"github.com/yugui/go-beancount/pkg/ast"
-	"github.com/yugui/go-beancount/pkg/inventory"
-	"github.com/yugui/go-beancount/pkg/query/api"
+	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/ledger/inventory"
 	"github.com/yugui/go-beancount/pkg/query/env"
 	"github.com/yugui/go-beancount/pkg/query/types"
 )
@@ -58,12 +57,12 @@ func init() {
 }
 
 func registerScalar(name string, in []types.Type, out types.Type, fn func([]types.Value) (types.Value, error)) {
-	env.Register(api.Function{
+	env.Register(env.Function{
 		Name:   name,
 		In:     in,
 		Out:    out,
-		Flavor: api.ScalarFlavor,
-		Scalar: api.Pure(fn),
+		Flavor: env.ScalarFlavor,
+		Scalar: env.Pure(fn),
 	})
 }
 

@@ -2,8 +2,7 @@ package std
 
 import (
 	"github.com/cockroachdb/apd/v3"
-	"github.com/yugui/go-beancount/pkg/inventory"
-	"github.com/yugui/go-beancount/pkg/query/api"
+	"github.com/yugui/go-beancount/pkg/ledger/inventory"
 	"github.com/yugui/go-beancount/pkg/query/env"
 	"github.com/yugui/go-beancount/pkg/query/types"
 )
@@ -24,46 +23,46 @@ var orderedTypes = []types.Type{
 
 func init() {
 	for _, t := range countTypes {
-		registerAggregator("count", []types.Type{t}, types.Int, func() api.Accumulator {
+		registerAggregator("count", []types.Type{t}, types.Int, func() env.Accumulator {
 			return &countAcc{}
 		})
 	}
 
-	registerAggregator("sum", []types.Type{types.Int}, types.Int, func() api.Accumulator {
+	registerAggregator("sum", []types.Type{types.Int}, types.Int, func() env.Accumulator {
 		return &sumIntAcc{}
 	})
-	registerAggregator("sum", []types.Type{types.Decimal}, types.Decimal, func() api.Accumulator {
+	registerAggregator("sum", []types.Type{types.Decimal}, types.Decimal, func() env.Accumulator {
 		return &sumDecimalAcc{}
 	})
-	registerAggregator("sum", []types.Type{types.Position}, types.Inventory, func() api.Accumulator {
+	registerAggregator("sum", []types.Type{types.Position}, types.Inventory, func() env.Accumulator {
 		return &sumPositionAcc{inv: inventory.NewInventory()}
 	})
-	registerAggregator("sum", []types.Type{types.Amount}, types.Inventory, func() api.Accumulator {
+	registerAggregator("sum", []types.Type{types.Amount}, types.Inventory, func() env.Accumulator {
 		return &sumAmountAcc{inv: inventory.NewInventory()}
 	})
 
 	for _, t := range orderedTypes {
-		registerAggregator("min", []types.Type{t}, t, func() api.Accumulator {
+		registerAggregator("min", []types.Type{t}, t, func() env.Accumulator {
 			return &minMaxAcc{out: t, dir: -1}
 		})
-		registerAggregator("max", []types.Type{t}, t, func() api.Accumulator {
+		registerAggregator("max", []types.Type{t}, t, func() env.Accumulator {
 			return &minMaxAcc{out: t, dir: +1}
 		})
-		registerAggregator("first", []types.Type{t}, t, func() api.Accumulator {
+		registerAggregator("first", []types.Type{t}, t, func() env.Accumulator {
 			return &edgeAcc{out: t}
 		})
-		registerAggregator("last", []types.Type{t}, t, func() api.Accumulator {
+		registerAggregator("last", []types.Type{t}, t, func() env.Accumulator {
 			return &edgeAcc{out: t, last: true}
 		})
 	}
 }
 
-func registerAggregator(name string, in []types.Type, out types.Type, newAcc api.NewAccumulator) {
-	env.Register(api.Function{
+func registerAggregator(name string, in []types.Type, out types.Type, newAcc env.NewAccumulator) {
+	env.Register(env.Function{
 		Name:       name,
 		In:         in,
 		Out:        out,
-		Flavor:     api.AggregatorFlavor,
+		Flavor:     env.AggregatorFlavor,
 		Aggregator: newAcc,
 	})
 }
@@ -79,7 +78,7 @@ func (a *countAcc) Add(args []types.Value) error {
 	return nil
 }
 
-func (a *countAcc) Merge(o api.Accumulator) error {
+func (a *countAcc) Merge(o env.Accumulator) error {
 	a.n += o.(*countAcc).n
 	return nil
 }
@@ -95,7 +94,7 @@ func (a *sumIntAcc) Add(args []types.Value) error {
 	return nil
 }
 
-func (a *sumIntAcc) Merge(o api.Accumulator) error {
+func (a *sumIntAcc) Merge(o env.Accumulator) error {
 	a.sum += o.(*sumIntAcc).sum
 	return nil
 }
@@ -113,7 +112,7 @@ func (a *sumDecimalAcc) Add(args []types.Value) error {
 	return err
 }
 
-func (a *sumDecimalAcc) Merge(o api.Accumulator) error {
+func (a *sumDecimalAcc) Merge(o env.Accumulator) error {
 	other := o.(*sumDecimalAcc)
 	_, err := apd.BaseContext.Add(&a.sum, &a.sum, &other.sum)
 	return err
@@ -134,7 +133,7 @@ func (a *sumPositionAcc) Add(args []types.Value) error {
 	return a.inv.Add(p)
 }
 
-func (a *sumPositionAcc) Merge(o api.Accumulator) error {
+func (a *sumPositionAcc) Merge(o env.Accumulator) error {
 	for p := range o.(*sumPositionAcc).inv.All() {
 		if err := a.inv.Add(p); err != nil {
 			return err
@@ -158,7 +157,7 @@ func (a *sumAmountAcc) Add(args []types.Value) error {
 	return a.inv.Add(inventory.Position{Units: amt})
 }
 
-func (a *sumAmountAcc) Merge(o api.Accumulator) error {
+func (a *sumAmountAcc) Merge(o env.Accumulator) error {
 	for p := range o.(*sumAmountAcc).inv.All() {
 		if err := a.inv.Add(p); err != nil {
 			return err
@@ -183,7 +182,7 @@ func (a *minMaxAcc) Add(args []types.Value) error {
 	return nil
 }
 
-func (a *minMaxAcc) Merge(o api.Accumulator) error {
+func (a *minMaxAcc) Merge(o env.Accumulator) error {
 	a.consider(o.(*minMaxAcc).best)
 	return nil
 }
@@ -224,7 +223,7 @@ func (a *edgeAcc) Add(args []types.Value) error {
 	return nil
 }
 
-func (a *edgeAcc) Merge(o api.Accumulator) error {
+func (a *edgeAcc) Merge(o env.Accumulator) error {
 	other := o.(*edgeAcc)
 	if other.val == nil {
 		return nil

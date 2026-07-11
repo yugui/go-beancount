@@ -6,7 +6,7 @@ import (
 	"io"
 	"iter"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 )
 
 // fakeImporter is a minimal Importer for tests.

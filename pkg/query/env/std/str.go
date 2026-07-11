@@ -4,7 +4,6 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/yugui/go-beancount/pkg/query/api"
 	"github.com/yugui/go-beancount/pkg/query/env"
 	"github.com/yugui/go-beancount/pkg/query/types"
 )
@@ -20,31 +19,31 @@ func init() {
 		return types.NewInt(int64(len([]rune(s))))
 	})
 
-	env.Register(api.Function{
+	env.Register(env.Function{
 		Name:   "substr",
 		In:     []types.Type{types.String, types.Int, types.Int},
 		Out:    types.String,
-		Flavor: api.ScalarFlavor,
-		Scalar: api.Pure(substr),
+		Flavor: env.ScalarFlavor,
+		Scalar: env.Pure(substr),
 	})
-	env.Register(api.Function{
+	env.Register(env.Function{
 		Name:   "grep",
 		In:     []types.Type{types.String, types.String},
 		Out:    types.String,
-		Flavor: api.ScalarFlavor,
-		Scalar: api.Pure(grep),
+		Flavor: env.ScalarFlavor,
+		Scalar: env.Pure(grep),
 	})
 }
 
 // registerStringScalar registers a unary scalar over a String argument that
 // returns out. A NULL (or non-String) argument yields a typed NULL of out.
 func registerStringScalar(name string, out types.Type, fn func(string) types.Value) {
-	env.Register(api.Function{
+	env.Register(env.Function{
 		Name:   name,
 		In:     []types.Type{types.String},
 		Out:    out,
-		Flavor: api.ScalarFlavor,
-		Scalar: api.Pure(func(args []types.Value) (types.Value, error) {
+		Flavor: env.ScalarFlavor,
+		Scalar: env.Pure(func(args []types.Value) (types.Value, error) {
 			s, ok := types.AsString(args[0])
 			if !ok {
 				return types.Null(out), nil

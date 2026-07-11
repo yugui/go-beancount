@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yugui/go-beancount/pkg/ast"
-	"github.com/yugui/go-beancount/pkg/loader"
+	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/ledger/loader"
 )
 
 // recvWithin receives from ch within d. Returns (value, true) on success,

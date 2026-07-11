@@ -1,6 +1,6 @@
 package csvbase
 
-import "github.com/yugui/go-beancount/pkg/ast"
+import "github.com/yugui/go-beancount/pkg/core/ast"
 
 // Key is an opaque, typed handle to one build step's output, returned by
 // AddStep and read with Value. A Key is valid only for MappingState produced

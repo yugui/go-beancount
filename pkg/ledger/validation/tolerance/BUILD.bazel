@@ -1,0 +1,26 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "tolerance",
+    srcs = [
+        "doc.go",
+        "tolerance.go",
+    ],
+    importpath = "github.com/yugui/go-beancount/pkg/ledger/validation/tolerance",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/core/ast",
+        "@com_github_cockroachdb_apd_v3//:apd",
+    ],
+)
+
+go_test(
+    name = "tolerance_test",
+    srcs = ["tolerance_test.go"],
+    deps = [
+        ":tolerance",
+        "//pkg/core/ast",
+        "//pkg/core/ast/asttest",
+        "@com_github_cockroachdb_apd_v3//:apd",
+    ],
+)

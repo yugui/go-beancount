@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/cockroachdb/apd/v3"
-	"github.com/yugui/go-beancount/pkg/ast"
-	"github.com/yugui/go-beancount/pkg/quote/api"
+	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/quote/source"
 )
 
 func TestSplitRange_BucketSize(t *testing.T) {
@@ -16,7 +16,7 @@ func TestSplitRange_BucketSize(t *testing.T) {
 	var calls []call
 	src := &fakeRange{
 		name: "x",
-		handle: func(_ context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handle: func(_ context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			calls = append(calls, call{start, end})
 			return nil, nil, nil
 		},
@@ -47,7 +47,7 @@ func TestSplitRange_PerCallZeroPassesThrough(t *testing.T) {
 	var calls []call
 	src := &fakeRange{
 		name: "x",
-		handle: func(_ context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handle: func(_ context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			calls = append(calls, call{start, end})
 			return nil, nil, nil
 		},
@@ -71,7 +71,7 @@ func TestSplitRange_OneBucketError_DoesNotFailAll(t *testing.T) {
 	var calls []call
 	src := &fakeRange{
 		name: "x",
-		handle: func(_ context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handle: func(_ context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			idx := len(calls)
 			calls = append(calls, call{start, end})
 			if idx == 1 {
@@ -93,7 +93,7 @@ func TestSplitRange_OneBucketError_DoesNotFailAll(t *testing.T) {
 	wrapped := SplitRange(src, 2)
 	d0 := utcDate(2024, time.January, 1)
 	d6 := d0.AddDate(0, 0, 6)
-	queries := []api.SourceQuery{{Pair: api.Pair{Commodity: "A", QuoteCurrency: "USD"}}}
+	queries := []source.SourceQuery{{Pair: source.Pair{Commodity: "A", QuoteCurrency: "USD"}}}
 	prices, diags, err := wrapped.QuoteRange(context.Background(), queries, d0, d6)
 	if err != nil {
 		t.Fatalf("err = %v, want nil (per-bucket errors should turn into diags)", err)

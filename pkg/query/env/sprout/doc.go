@@ -1,7 +1,7 @@
 // Package sprout registers the non-standard BQL built-in function library
 // into the global [github.com/yugui/go-beancount/pkg/query/env] registry.
 //
-// It is the query-side counterpart of pkg/ext/postproc/sprout: where
+// It is the query-side counterpart of pkg/ledger/postproc/sprout: where
 // pkg/query/env/std provides the functions with beanquery upstream parity,
 // sprout provides extensions that have no upstream equivalent. Like std it
 // is a single package whose files register their overloads from init, so a

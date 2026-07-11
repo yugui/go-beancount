@@ -4,7 +4,7 @@ import (
 	"iter"
 	"time"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 )
 
 // Spec describes the entry-stream scoping applied by [View]. The zero value

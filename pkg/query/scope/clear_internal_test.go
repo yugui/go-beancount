@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 )
 
 // TestClearBoundaryTimeNowBranch tests clearBoundary directly to cover the

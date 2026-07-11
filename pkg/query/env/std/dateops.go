@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/yugui/go-beancount/pkg/query/api"
 	"github.com/yugui/go-beancount/pkg/query/env"
 	"github.com/yugui/go-beancount/pkg/query/price"
 	"github.com/yugui/go-beancount/pkg/query/types"
@@ -19,11 +18,11 @@ import (
 var isoLayouts = []string{"2006-01-02", "2006/01/02", "2006-01-02T15:04:05Z07:00"}
 
 func init() {
-	env.Register(api.Function{
+	env.Register(env.Function{
 		Name:   "today",
 		In:     nil,
 		Out:    types.Date,
-		Flavor: api.ScalarFlavor,
+		Flavor: env.ScalarFlavor,
 		Scalar: func(ctx *price.QueryContext, _ []types.Value) (types.Value, error) {
 			return types.NewDate(dateOnly(ctx.Now)), nil
 		},

@@ -9,7 +9,7 @@ go_library(
     ],
     importpath = "github.com/yugui/go-beancount/pkg/importer",
     visibility = ["//visibility:public"],
-    deps = ["//pkg/ast"],
+    deps = ["//pkg/core/ast"],
 )
 
 go_test(
@@ -25,7 +25,7 @@ go_test(
     embed = [":importer"],
     race = "on",
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "@com_github_google_go_cmp//cmp",
     ],
 )

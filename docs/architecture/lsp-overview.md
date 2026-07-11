@@ -16,9 +16,9 @@ cmd/beancount-lsp handlers
         ↓
 pkg/session.Session (overlay + Snapshot + Subscribe)
         ↓
-pkg/loader.LoadFile (overlay-aware loader)
+pkg/ledger/loader.LoadFile (overlay-aware loader)
         ↓
-pkg/ast loader + plugin pipeline
+pkg/core/ast loader + plugin pipeline
 ```
 
 ## Key design decisions
@@ -26,8 +26,8 @@ pkg/ast loader + plugin pipeline
 ### Overlay model
 
 LSP clients keep the authoritative view of unsaved buffers. The server uses
-`pkg/loader.WithOverlay` to inject those buffers into the loader's source
-provider seam — see `pkg/ast.WithOverlay` for the contract. didOpen/didChange
+`pkg/ledger/loader.WithOverlay` to inject those buffers into the loader's source
+provider seam — see `pkg/core/ast.WithOverlay` for the contract. didOpen/didChange
 set overlays; didSave clears them so disk content becomes authoritative on save,
 preventing divergence from external modifications made to the file between edits.
 
@@ -117,16 +117,16 @@ mutate the active tag / meta state); they do not appear as directives in
 
 ## See also
 
-- `pkg/loader` — overlay-aware loader public API
+- `pkg/ledger/loader` — overlay-aware loader public API
 - `pkg/session` — long-lived loader view with Snapshot/Subscribe
-- `pkg/ast` — directive AST and source-provider seam
-- `pkg/syntax` — CST parser
+- `pkg/core/ast` — directive AST and source-provider seam
+- `pkg/core/syntax` — CST parser
 
 ## Why a public WithOverlay LoadOption (not Session-only)
 
-Overlay injection lives at the loader layer (`pkg/loader.WithOverlay` / `pkg/ast.WithOverlay`)
+Overlay injection lives at the loader layer (`pkg/ledger/loader.WithOverlay` / `pkg/core/ast.WithOverlay`)
 rather than only on Session because CLI tools and tests need the same shadowing semantics
-without taking on Session's lifecycle and concurrency contract. Layering it inside `pkg/ast`'s
+without taking on Session's lifecycle and concurrency contract. Layering it inside `pkg/core/ast`'s
 source-reader seam avoids reimplementing include resolution, glob expansion, and cycle
 detection above the loader.
 
@@ -140,7 +140,7 @@ LSP-layer LRU is reserved for when measured latency requires it. Current target:
 ## Range formatting and ErrorNodes
 
 Range formatting passes through directives containing syntax errors rather than skipping
-them. This inherits `pkg/format`'s existing behavior and avoids silent gaps in user-
+them. This inherits `pkg/core/format`'s existing behavior and avoids silent gaps in user-
 requested formatting; the alternative (skip-with-warning) was rejected as a worse UX.
 
 ## Completion context detection: lexical, not CST
@@ -157,7 +157,7 @@ syntax of each ledger file. This structurally excludes booking-inferred and
 plugin-synthesized values: there is no lexical token for them, so they are correctly
 absent from results. Tag and link references resolve via the lowered AST `.Tags`/`.Links`
 fields instead, so that pushtag/poptag-implied tags on otherwise-untagged directives are
-captured. Because `Snapshot` runs the full `pkg/loader` pipeline — including pad
+captured. Because `Snapshot` runs the full `pkg/ledger/loader` pipeline — including pad
 synthesis and inventory booking — the ledger may contain synthetic directives with no
 real source position. A position-safety guard (`span.Start.Filename == ""`) filters these
 before emitting a location.

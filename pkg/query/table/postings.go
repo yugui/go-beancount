@@ -4,13 +4,13 @@ import (
 	"iter"
 
 	"github.com/cockroachdb/apd/v3"
-	"github.com/yugui/go-beancount/pkg/ast"
-	"github.com/yugui/go-beancount/pkg/inventory"
+	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/ledger/inventory"
 	"github.com/yugui/go-beancount/pkg/query/metaval"
 	"github.com/yugui/go-beancount/pkg/query/types"
 )
 
-// pricePrecision matches pkg/inventory's quo context (IEEE-754 decimal128)
+// pricePrecision matches pkg/ledger/inventory's quo context (IEEE-754 decimal128)
 // so a per-unit price derived from a `@@` total here agrees with values the
 // booking layer derives. BaseContext has precision 0 and cannot divide.
 var pricePrecision = apd.BaseContext.WithPrecision(34)

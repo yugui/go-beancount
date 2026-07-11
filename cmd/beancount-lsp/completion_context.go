@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/yugui/go-beancount/pkg/syntax"
+	"github.com/yugui/go-beancount/pkg/core/syntax"
 )
 
 // ContextKind classifies the completion context at a cursor position.

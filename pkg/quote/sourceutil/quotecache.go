@@ -29,14 +29,14 @@ type QuoteCacheOptions struct {
 // Use this when your source's underlying API returns more data than
 // the caller asked for (a "windfall"): a single call covering one
 // symbol may return prices for several symbols on the same day. The
-// orchestrator's [pkg/quote/api.SourceQuery] for a given level only
+// orchestrator's [pkg/quote/source.SourceQuery] for a given level only
 // carries the symbol→commodity mapping the caller is currently
 // asking about, so the cache cannot live as a decorator outside the
 // source — by the time a windfall entry arrives, its beancount
 // commodity name is not yet known. Storing the values inside the
 // source, keyed on the source-physical (QuoteCurrency, Symbol)
 // addressing units that are stable across calls, lets a later level
-// translate (Symbol, V) into an [pkg/ast.Price] using the inbound
+// translate (Symbol, V) into an [pkg/core/ast.Price] using the inbound
 // SourceQuery.Pair.Commodity.
 //
 // The value type V is whatever atomic unit the source tracks per

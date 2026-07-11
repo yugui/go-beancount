@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/yugui/go-beancount/pkg/ast"
-	"github.com/yugui/go-beancount/pkg/quote/api"
+	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/quote/source"
 )
 
 // RetryPolicy configures RetryOnError. A zero value retries up to
@@ -126,17 +126,17 @@ func defaultIsRetriable(err error) bool {
 // are subject to the rate limiter; in particular, the 429-driven
 // retry path doubles as a back-stop when RateLimit's calibration is
 // loose.
-func RetryOnError(s api.Source, policy RetryPolicy) api.Source {
+func RetryOnError(s source.Source, policy RetryPolicy) source.Source {
 	pol := policy.normalised()
 	hook := &retryHook{policy: pol, rand: rand.New(rand.NewSource(time.Now().UnixNano()))}
 	w := &retrySource{base: s, hook: hook}
-	if l, ok := s.(api.LatestSource); ok {
+	if l, ok := s.(source.LatestSource); ok {
 		w.latest = l
 	}
-	if a, ok := s.(api.AtSource); ok {
+	if a, ok := s.(source.AtSource); ok {
 		w.at = a
 	}
-	if r, ok := s.(api.RangeSource); ok {
+	if r, ok := s.(source.RangeSource); ok {
 		w.rng = r
 	}
 	return w.asSource()
@@ -170,11 +170,11 @@ func (h *retryHook) backoff(attempt int) time.Duration {
 // because each call must restart the loop on a retriable error rather
 // than acquire a single semaphore slot.
 type retrySource struct {
-	base   api.Source
+	base   source.Source
 	hook   *retryHook
-	latest api.LatestSource
-	at     api.AtSource
-	rng    api.RangeSource
+	latest source.LatestSource
+	at     source.AtSource
+	rng    source.RangeSource
 }
 
 func (w *retrySource) Name() string { return w.base.Name() }
@@ -210,25 +210,25 @@ func (w *retrySource) call(ctx context.Context, fn func(context.Context) ([]ast.
 	return lastPrices, lastDiags, lastErr
 }
 
-func (w *retrySource) doLatest(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+func (w *retrySource) doLatest(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 	return w.call(ctx, func(ctx context.Context) ([]ast.Price, []ast.Diagnostic, error) {
 		return w.latest.QuoteLatest(ctx, q)
 	})
 }
 
-func (w *retrySource) doAt(ctx context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (w *retrySource) doAt(ctx context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return w.call(ctx, func(ctx context.Context) ([]ast.Price, []ast.Diagnostic, error) {
 		return w.at.QuoteAt(ctx, q, at)
 	})
 }
 
-func (w *retrySource) doRange(ctx context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (w *retrySource) doRange(ctx context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return w.call(ctx, func(ctx context.Context) ([]ast.Price, []ast.Diagnostic, error) {
 		return w.rng.QuoteRange(ctx, q, start, end)
 	})
 }
 
-func (w *retrySource) asSource() api.Source {
+func (w *retrySource) asSource() source.Source {
 	hasL := w.latest != nil
 	hasA := w.at != nil
 	hasR := w.rng != nil
@@ -256,57 +256,57 @@ type retryBaseOnly struct{ *retrySource }
 
 type retryLatestOnly struct{ *retrySource }
 
-func (r retryLatestOnly) QuoteLatest(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+func (r retryLatestOnly) QuoteLatest(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 	return r.retrySource.doLatest(ctx, q)
 }
 
 type retryAtOnly struct{ *retrySource }
 
-func (r retryAtOnly) QuoteAt(ctx context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (r retryAtOnly) QuoteAt(ctx context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return r.retrySource.doAt(ctx, q, at)
 }
 
 type retryRangeOnly struct{ *retrySource }
 
-func (r retryRangeOnly) QuoteRange(ctx context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (r retryRangeOnly) QuoteRange(ctx context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return r.retrySource.doRange(ctx, q, start, end)
 }
 
 type retryLatestAt struct{ *retrySource }
 
-func (r retryLatestAt) QuoteLatest(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+func (r retryLatestAt) QuoteLatest(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 	return r.retrySource.doLatest(ctx, q)
 }
-func (r retryLatestAt) QuoteAt(ctx context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (r retryLatestAt) QuoteAt(ctx context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return r.retrySource.doAt(ctx, q, at)
 }
 
 type retryLatestRange struct{ *retrySource }
 
-func (r retryLatestRange) QuoteLatest(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+func (r retryLatestRange) QuoteLatest(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 	return r.retrySource.doLatest(ctx, q)
 }
-func (r retryLatestRange) QuoteRange(ctx context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (r retryLatestRange) QuoteRange(ctx context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return r.retrySource.doRange(ctx, q, start, end)
 }
 
 type retryAtRange struct{ *retrySource }
 
-func (r retryAtRange) QuoteAt(ctx context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (r retryAtRange) QuoteAt(ctx context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return r.retrySource.doAt(ctx, q, at)
 }
-func (r retryAtRange) QuoteRange(ctx context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (r retryAtRange) QuoteRange(ctx context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return r.retrySource.doRange(ctx, q, start, end)
 }
 
 type retryLatestAtRange struct{ *retrySource }
 
-func (r retryLatestAtRange) QuoteLatest(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+func (r retryLatestAtRange) QuoteLatest(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 	return r.retrySource.doLatest(ctx, q)
 }
-func (r retryLatestAtRange) QuoteAt(ctx context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (r retryLatestAtRange) QuoteAt(ctx context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return r.retrySource.doAt(ctx, q, at)
 }
-func (r retryLatestAtRange) QuoteRange(ctx context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (r retryLatestAtRange) QuoteRange(ctx context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return r.retrySource.doRange(ctx, q, start, end)
 }

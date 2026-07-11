@@ -7,7 +7,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/yugui/go-beancount/pkg/inventory"
+	"github.com/yugui/go-beancount/pkg/ledger/inventory"
 	"github.com/yugui/go-beancount/pkg/query"
 	"github.com/yugui/go-beancount/pkg/query/types"
 )
@@ -164,7 +164,7 @@ func csvDictValueQuote(s string) string {
 }
 
 // beancountQuoteLocal wraps s in double quotes, escaping only \ and ".
-// This mirrors pkg/printer.beancountQuote, which is unexported.
+// This mirrors pkg/core/printer.beancountQuote, which is unexported.
 func beancountQuoteLocal(s string) string {
 	var b strings.Builder
 	b.Grow(len(s) + 2)

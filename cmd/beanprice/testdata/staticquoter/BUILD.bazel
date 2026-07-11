@@ -20,10 +20,9 @@ go_binary(
     testonly = True,
     visibility = ["//cmd/beanprice:__pkg__"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/ext/goplug",
-        "//pkg/quote",
-        "//pkg/quote/api",
+        "//pkg/quote/source",
         "@com_github_cockroachdb_apd_v3//:apd",
     ],
 )

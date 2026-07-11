@@ -18,7 +18,6 @@ go_binary(
     visibility = ["//cmd/beanquery:__pkg__"],
     deps = [
         "//pkg/ext/goplug",
-        "//pkg/query/api",
         "//pkg/query/env",
         "//pkg/query/types",
     ],

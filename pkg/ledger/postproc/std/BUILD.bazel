@@ -1,0 +1,24 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "std",
+    srcs = ["doc.go"],
+    importpath = "github.com/yugui/go-beancount/pkg/ledger/postproc/std",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/ledger/postproc/std/autoaccounts",
+        "//pkg/ledger/postproc/std/checkclosing",
+        "//pkg/ledger/postproc/std/checkcommodity",
+        "//pkg/ledger/postproc/std/checkdrained",
+        "//pkg/ledger/postproc/std/closetree",
+        "//pkg/ledger/postproc/std/coherentcost",
+        "//pkg/ledger/postproc/std/excludetag",
+        "//pkg/ledger/postproc/std/implicitprices",
+        "//pkg/ledger/postproc/std/leafonly",
+        "//pkg/ledger/postproc/std/noduplicates",
+        "//pkg/ledger/postproc/std/nounused",
+        "//pkg/ledger/postproc/std/onecommodity",
+        "//pkg/ledger/postproc/std/sellgains",
+        "//pkg/ledger/postproc/std/uniqueprices",
+    ],
+)

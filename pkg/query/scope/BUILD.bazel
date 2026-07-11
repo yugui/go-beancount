@@ -11,8 +11,8 @@ go_library(
     importpath = "github.com/yugui/go-beancount/pkg/query/scope",
     visibility = ["//visibility:public"],
     deps = [
-        "//pkg/ast",
-        "//pkg/inventory",
+        "//pkg/core/ast",
+        "//pkg/ledger/inventory",
     ],
 )
 
@@ -26,7 +26,7 @@ go_test(
     ],
     embed = [":scope"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "@com_github_cockroachdb_apd_v3//:apd",
     ],
 )

@@ -270,7 +270,7 @@ if [[ -s "$tmp/tags.out" ]]; then
 fi
 
 # 1d. Closing-plugin ledger → exit 0, no stderr. Regression for the
-# blank-import of pkg/ext/postproc/std: without it, the upstream-named
+# blank-import of pkg/ledger/postproc/std: without it, the upstream-named
 # plugin directive fails with plugin-not-registered.
 if ! "$bin" "$closing" >"$tmp/closing.out" 2>"$tmp/closing.err"; then
   fail "closing-plugin ledger should exit 0; stderr:"$'\n'"$(cat "$tmp/closing.err")"

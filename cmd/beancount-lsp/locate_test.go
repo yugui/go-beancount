@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"github.com/yugui/go-beancount/pkg/syntax"
+	"github.com/yugui/go-beancount/pkg/core/syntax"
 )
 
 // locateSrc has two spaces between "open" and "Assets:Bank" so that there is

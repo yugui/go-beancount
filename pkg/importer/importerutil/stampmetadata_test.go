@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/google/go-cmp/cmp"
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 	"github.com/yugui/go-beancount/pkg/importer/importerutil"
 )
 
@@ -93,9 +93,9 @@ type stampCase struct {
 // preexisting Meta.Props entry under "preexisting" so the mutation-isolation
 // asserts in TestStampMetadata_AllMetaBearingKinds have something to observe.
 //
-// Adding a new Meta-bearing directive kind to pkg/ast/directives.go must be
+// Adding a new Meta-bearing directive kind to pkg/core/ast/directives.go must be
 // reflected here; TestStampMetadata_DirectiveKindCoverage parses
-// pkg/ast/directives.go at test time to detect missing cases.
+// pkg/core/ast/directives.go at test time to detect missing cases.
 func allMetaBearingCases() []stampCase {
 	date := time.Date(2024, 3, 15, 0, 0, 0, 0, time.UTC)
 	preexisting := func() ast.Metadata {
@@ -245,7 +245,7 @@ func TestStampMetadata_OverwriteIsolation(t *testing.T) {
 // names every Meta-bearing directive type StampMetadata's switch handles.
 // Both the case fixtures (allMetaBearingCases) and the expected list below
 // are hand-maintained: when a new Meta-bearing directive is added to
-// pkg/ast/directives.go, all three of (a) StampMetadata's switch arm,
+// pkg/core/ast/directives.go, all three of (a) StampMetadata's switch arm,
 // (b) allMetaBearingCases, and (c) wantNames below must be updated together.
 func TestStampMetadata_DirectiveKindCoverage(t *testing.T) {
 	wantNames := []string{

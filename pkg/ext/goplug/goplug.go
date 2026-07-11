@@ -10,9 +10,15 @@ import (
 // the version they were compiled against via [Manifest.APIVersion];
 // [Load] rejects a plugin whose APIVersion does not match.
 //
-// Bump this value when [api.Plugin], [Manifest], or the InitPlugin
-// contract changes in a backwards-incompatible way.
-const APIVersion = 1
+// Bump this value when [Manifest], the InitPlugin contract, or any of the
+// extension-point contract packages (pkg/ledger/postproc, pkg/quote/source,
+// pkg/query/env, pkg/importer, pkg/importer/hook) change in a
+// backwards-incompatible way. Bumped to 2 because the post-processor
+// contract's separate api subpackage was merged into pkg/ledger/postproc
+// itself and the quote/query contracts relocated into their host packages,
+// so plugins built against the pre-restructure import paths fail fast
+// instead of misbinding.
+const APIVersion = 2
 
 // Sentinel errors that classify every rejection path from [Load].
 // Callers use [errors.Is] to distinguish them. The error returned from
@@ -64,8 +70,8 @@ type Manifest struct {
 	// Name identifies the plugin for operator diagnostics. Required —
 	// Load rejects an empty Name. By convention this matches the name
 	// the plugin registers itself under via its target registry (e.g.
-	// postproc.Register or pkg/query/env.Register), typically a Go
-	// fully-qualified package path.
+	// pkg/ledger/postproc.Register, pkg/quote/source.Register, or
+	// pkg/query/env.Register), typically a Go fully-qualified package path.
 	Name string
 
 	// Version is the plugin's own release identifier (e.g. "v1.2.3",
@@ -78,10 +84,12 @@ type Manifest struct {
 // the exported InitPlugin function, and invokes it. InitPlugin is
 // responsible for registering whatever the plugin provides with the
 // relevant host registry — a post-processor via
-// [github.com/yugui/go-beancount/pkg/ext/postproc.Register], a BQL query
-// function via [github.com/yugui/go-beancount/pkg/query/env.Register], or
-// both. goplug itself is registry-agnostic: it only enforces the Manifest
-// and InitPlugin contract.
+// [github.com/yugui/go-beancount/pkg/ledger/postproc.Register], a quote
+// source via [github.com/yugui/go-beancount/pkg/quote/source.Register], a
+// BQL query function via
+// [github.com/yugui/go-beancount/pkg/query/env.Register], or any
+// combination. goplug itself is registry-agnostic: it only enforces the
+// Manifest and InitPlugin contract.
 //
 // Load returns an error when the file cannot be opened, the required
 // symbols are missing or have unexpected types, the Manifest is

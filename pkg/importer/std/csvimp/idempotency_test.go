@@ -9,9 +9,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/core/printer"
 	"github.com/yugui/go-beancount/pkg/importer"
-	"github.com/yugui/go-beancount/pkg/printer"
 )
 
 // fixtureInput builds an importer.Input that opens the CSV fixture at

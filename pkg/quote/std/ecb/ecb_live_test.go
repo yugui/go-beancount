@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yugui/go-beancount/pkg/quote/api"
+	"github.com/yugui/go-beancount/pkg/quote/source"
 )
 
 // TestECB_Live_Daily hits the production ECB endpoint with the daily
@@ -18,9 +18,9 @@ func TestECB_Live_Daily(t *testing.T) {
 	s := &Source{} // zero value; uses defaults for Client/Now/BaseURL.
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	prices, diags, err := s.QuoteLatest(ctx, []api.SourceQuery{
-		{Pair: api.Pair{Commodity: "EUR", QuoteCurrency: "USD"}},
-		{Pair: api.Pair{Commodity: "EUR", QuoteCurrency: "JPY"}},
+	prices, diags, err := s.QuoteLatest(ctx, []source.SourceQuery{
+		{Pair: source.Pair{Commodity: "EUR", QuoteCurrency: "USD"}},
+		{Pair: source.Pair{Commodity: "EUR", QuoteCurrency: "JPY"}},
 	})
 	if err != nil {
 		t.Fatalf("QuoteLatest err = %v", err)

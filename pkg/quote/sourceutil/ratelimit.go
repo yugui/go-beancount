@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/yugui/go-beancount/pkg/quote/api"
+	"github.com/yugui/go-beancount/pkg/quote/source"
 )
 
 // RateLimit imposes a token-bucket rate limit on every call to s. rps
@@ -43,7 +43,7 @@ import (
 // limited. When 429 errors are still possible despite the limiter
 // (calibration drift, server-side throttling), RetryOnError acts as a
 // back-stop.
-func RateLimit(s api.Source, rps float64, burst int) api.Source {
+func RateLimit(s source.Source, rps float64, burst int) source.Source {
 	if burst <= 0 {
 		burst = 1
 	}

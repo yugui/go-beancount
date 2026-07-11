@@ -10,57 +10,57 @@ import (
 	"time"
 
 	"github.com/cockroachdb/apd/v3"
-	"github.com/yugui/go-beancount/pkg/ast"
-	"github.com/yugui/go-beancount/pkg/quote/api"
+	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/quote/source"
 )
 
-// latestOnlyFake satisfies only api.LatestSource. Tests that need
+// latestOnlyFake satisfies only source.LatestSource. Tests that need
 // "this source advertises only Latest" use this so the orchestrator's
 // type-assertion-based detection picks the demotion path under test.
 type latestOnlyFake struct {
 	name   string
-	latest func(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error)
+	latest func(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error)
 }
 
 func (m *latestOnlyFake) Name() string { return m.name }
-func (m *latestOnlyFake) QuoteLatest(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+func (m *latestOnlyFake) QuoteLatest(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 	return m.latest(ctx, q)
 }
 
-// atOnlyFake satisfies only api.AtSource.
+// atOnlyFake satisfies only source.AtSource.
 type atOnlyFake struct {
 	name string
-	at   func(ctx context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error)
+	at   func(ctx context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error)
 }
 
 func (m *atOnlyFake) Name() string { return m.name }
-func (m *atOnlyFake) QuoteAt(ctx context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (m *atOnlyFake) QuoteAt(ctx context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return m.at(ctx, q, at)
 }
 
-// rangeOnlyFake satisfies only api.RangeSource.
+// rangeOnlyFake satisfies only source.RangeSource.
 type rangeOnlyFake struct {
 	name    string
-	rangeFn func(ctx context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error)
+	rangeFn func(ctx context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error)
 }
 
 func (m *rangeOnlyFake) Name() string { return m.name }
-func (m *rangeOnlyFake) QuoteRange(ctx context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (m *rangeOnlyFake) QuoteRange(ctx context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return m.rangeFn(ctx, q, start, end)
 }
 
 // mapRegistry is a Registry backed by a plain map; tests use it
 // instead of touching the package-global registry.
-type mapRegistry map[string]api.Source
+type mapRegistry map[string]source.Source
 
-func (r mapRegistry) Lookup(name string) (api.Source, bool) {
+func (r mapRegistry) Lookup(name string) (source.Source, bool) {
 	s, ok := r[name]
 	return s, ok
 }
 
 // mkPrice constructs an ast.Price for a Pair with a small decimal
 // value; the actual numeric value is irrelevant for these tests.
-func mkPrice(t *testing.T, pair api.Pair) ast.Price {
+func mkPrice(t *testing.T, pair source.Pair) ast.Price {
 	t.Helper()
 	var d apd.Decimal
 	if _, _, err := d.SetString("1"); err != nil {
@@ -73,15 +73,15 @@ func mkPrice(t *testing.T, pair api.Pair) ast.Price {
 	}
 }
 
-func mkRequest(commodity, currency string, refs ...api.SourceRef) api.PriceRequest {
-	return api.PriceRequest{
-		Pair:    api.Pair{Commodity: commodity, QuoteCurrency: currency},
+func mkRequest(commodity, currency string, refs ...source.SourceRef) source.PriceRequest {
+	return source.PriceRequest{
+		Pair:    source.Pair{Commodity: commodity, QuoteCurrency: currency},
 		Sources: refs,
 	}
 }
 
-func ref(source, symbol string) api.SourceRef {
-	return api.SourceRef{Source: source, Symbol: symbol}
+func ref(srcName, symbol string) source.SourceRef {
+	return source.SourceRef{Source: srcName, Symbol: symbol}
 }
 
 // utcDay is a TZ-naïve calendar date at 0:00 UTC, used for At/Start/End.
@@ -90,15 +90,15 @@ func utcDay(y int, m time.Month, d int) time.Time {
 }
 
 func TestFetch_LatestOnly_OneSource(t *testing.T) {
-	pair := api.Pair{Commodity: "AAPL", QuoteCurrency: "USD"}
+	pair := source.Pair{Commodity: "AAPL", QuoteCurrency: "USD"}
 	src := &latestOnlyFake{
 		name: "yahoo",
-		latest: func(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+		latest: func(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 			return []ast.Price{mkPrice(t, pair)}, nil, nil
 		},
 	}
 	reg := mapRegistry{"yahoo": src}
-	requests := []api.PriceRequest{mkRequest("AAPL", "USD", ref("yahoo", "AAPL"))}
+	requests := []source.PriceRequest{mkRequest("AAPL", "USD", ref("yahoo", "AAPL"))}
 	prices, diags, err := FetchLatest(context.Background(), reg, requests)
 	if err != nil {
 		t.Fatalf("FetchLatest returned error: %v", err)
@@ -112,19 +112,19 @@ func TestFetch_LatestOnly_OneSource(t *testing.T) {
 }
 
 func TestFetch_AtMode_DemotedFromLatest_InWindow(t *testing.T) {
-	pair := api.Pair{Commodity: "AAPL", QuoteCurrency: "USD"}
+	pair := source.Pair{Commodity: "AAPL", QuoteCurrency: "USD"}
 	at := utcDay(2024, time.March, 1)
 	now := at.Add(2 * time.Hour) // within [at, at+24h)
 	var called int32
 	src := &latestOnlyFake{
 		name: "yahoo",
-		latest: func(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+		latest: func(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 			atomic.AddInt32(&called, 1)
 			return []ast.Price{mkPrice(t, pair)}, nil, nil
 		},
 	}
 	reg := mapRegistry{"yahoo": src}
-	requests := []api.PriceRequest{mkRequest("AAPL", "USD", ref("yahoo", "AAPL"))}
+	requests := []source.PriceRequest{mkRequest("AAPL", "USD", ref("yahoo", "AAPL"))}
 	prices, diags, err := FetchAt(context.Background(), reg, requests, at, WithClock(func() time.Time { return now }))
 	if err != nil {
 		t.Fatalf("FetchAt returned error: %v", err)
@@ -146,13 +146,13 @@ func TestFetch_AtMode_DemotedFromLatest_OutOfWindow(t *testing.T) {
 	var called int32
 	src := &latestOnlyFake{
 		name: "yahoo",
-		latest: func(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+		latest: func(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 			atomic.AddInt32(&called, 1)
 			return nil, nil, nil
 		},
 	}
 	reg := mapRegistry{"yahoo": src}
-	requests := []api.PriceRequest{mkRequest("AAPL", "USD", ref("yahoo", "AAPL"))}
+	requests := []source.PriceRequest{mkRequest("AAPL", "USD", ref("yahoo", "AAPL"))}
 	prices, diags, err := FetchAt(context.Background(), reg, requests, at, WithClock(func() time.Time { return now }))
 	if !errors.Is(err, ErrZeroPrices) {
 		t.Errorf("err = %v, want ErrZeroPrices", err)
@@ -182,13 +182,13 @@ func TestFetch_AlwaysBatchesPerSource(t *testing.T) {
 	at := utcDay(2024, time.March, 1)
 	var (
 		mu      sync.Mutex
-		atCalls [][]api.SourceQuery
+		atCalls [][]source.SourceQuery
 	)
 	src := &atOnlyFake{
 		name: "yahoo",
-		at: func(ctx context.Context, q []api.SourceQuery, _ time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		at: func(ctx context.Context, q []source.SourceQuery, _ time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			mu.Lock()
-			cp := append([]api.SourceQuery(nil), q...)
+			cp := append([]source.SourceQuery(nil), q...)
 			atCalls = append(atCalls, cp)
 			mu.Unlock()
 			out := make([]ast.Price, 0, len(q))
@@ -199,7 +199,7 @@ func TestFetch_AlwaysBatchesPerSource(t *testing.T) {
 		},
 	}
 	reg := mapRegistry{"yahoo": src}
-	requests := []api.PriceRequest{
+	requests := []source.PriceRequest{
 		mkRequest("AAPL", "USD", ref("yahoo", "AAPL")),
 		mkRequest("GOOG", "USD", ref("yahoo", "GOOG")),
 	}
@@ -229,7 +229,7 @@ func TestFetch_RangeMode_PassesFullRange(t *testing.T) {
 	)
 	src := &rangeOnlyFake{
 		name: "yahoo",
-		rangeFn: func(ctx context.Context, q []api.SourceQuery, s, e time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		rangeFn: func(ctx context.Context, q []source.SourceQuery, s, e time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			mu.Lock()
 			gotStart, gotEnd = s, e
 			gotCalls++
@@ -242,7 +242,7 @@ func TestFetch_RangeMode_PassesFullRange(t *testing.T) {
 		},
 	}
 	reg := mapRegistry{"yahoo": src}
-	requests := []api.PriceRequest{
+	requests := []source.PriceRequest{
 		mkRequest("AAPL", "USD", ref("yahoo", "AAPL")),
 	}
 	prices, _, err := FetchRange(context.Background(), reg, requests, start, end)
@@ -263,7 +263,7 @@ func TestFetch_RangeMode_PassesFullRange(t *testing.T) {
 func TestFetchRange_StartNotBeforeEnd_ReturnsError(t *testing.T) {
 	day := utcDay(2024, time.March, 1)
 	reg := mapRegistry{}
-	requests := []api.PriceRequest{
+	requests := []source.PriceRequest{
 		mkRequest("AAPL", "USD", ref("yahoo", "AAPL")),
 	}
 
@@ -278,21 +278,21 @@ func TestFetchRange_StartNotBeforeEnd_ReturnsError(t *testing.T) {
 }
 
 func TestFetch_PrimaryFails_FallbackSucceeds(t *testing.T) {
-	pair := api.Pair{Commodity: "AAPL", QuoteCurrency: "USD"}
+	pair := source.Pair{Commodity: "AAPL", QuoteCurrency: "USD"}
 	primary := &latestOnlyFake{
 		name: "yahoo",
-		latest: func(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+		latest: func(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 			return nil, nil, nil
 		},
 	}
 	fallback := &latestOnlyFake{
 		name: "google",
-		latest: func(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+		latest: func(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 			return []ast.Price{mkPrice(t, pair)}, nil, nil
 		},
 	}
 	reg := mapRegistry{"yahoo": primary, "google": fallback}
-	requests := []api.PriceRequest{
+	requests := []source.PriceRequest{
 		mkRequest("AAPL", "USD", ref("yahoo", "AAPL"), ref("google", "AAPL")),
 	}
 	prices, _, err := FetchLatest(context.Background(), reg, requests)
@@ -305,21 +305,21 @@ func TestFetch_PrimaryFails_FallbackSucceeds(t *testing.T) {
 }
 
 func TestFetch_PrimarySucceeds_FallbackNotCalled(t *testing.T) {
-	pair := api.Pair{Commodity: "AAPL", QuoteCurrency: "USD"}
+	pair := source.Pair{Commodity: "AAPL", QuoteCurrency: "USD"}
 	primary := &latestOnlyFake{
 		name: "yahoo",
-		latest: func(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+		latest: func(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 			return []ast.Price{mkPrice(t, pair)}, nil, nil
 		},
 	}
 	fallback := &latestOnlyFake{
 		name: "google",
-		latest: func(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+		latest: func(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 			panic("fallback must not be called when primary succeeds")
 		},
 	}
 	reg := mapRegistry{"yahoo": primary, "google": fallback}
-	requests := []api.PriceRequest{
+	requests := []source.PriceRequest{
 		mkRequest("AAPL", "USD", ref("yahoo", "AAPL"), ref("google", "AAPL")),
 	}
 	prices, _, err := FetchLatest(context.Background(), reg, requests)
@@ -332,13 +332,13 @@ func TestFetch_PrimarySucceeds_FallbackNotCalled(t *testing.T) {
 }
 
 func TestFetch_DeadlockRegression_SharedBatchSources(t *testing.T) {
-	pairA := api.Pair{Commodity: "A", QuoteCurrency: "USD"}
-	pairB := api.Pair{Commodity: "B", QuoteCurrency: "USD"}
+	pairA := source.Pair{Commodity: "A", QuoteCurrency: "USD"}
+	pairB := source.Pair{Commodity: "B", QuoteCurrency: "USD"}
 
-	makeSource := func(name string, fail map[api.Pair]bool) *latestOnlyFake {
+	makeSource := func(name string, fail map[source.Pair]bool) *latestOnlyFake {
 		var calls int32
 		s := &latestOnlyFake{name: name}
-		s.latest = func(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+		s.latest = func(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 			atomic.AddInt32(&calls, 1)
 			out := []ast.Price{}
 			for _, qq := range q {
@@ -353,24 +353,24 @@ func TestFetch_DeadlockRegression_SharedBatchSources(t *testing.T) {
 	}
 
 	// yahoo fails for A at level 0 (A has yahoo as primary), succeeds for B at level 1.
-	yahoo := makeSource("yahoo", map[api.Pair]bool{pairA: true})
+	yahoo := makeSource("yahoo", map[source.Pair]bool{pairA: true})
 	// google fails for B at level 0 (B has google as primary), succeeds for A at level 1.
-	google := makeSource("google", map[api.Pair]bool{pairB: true})
+	google := makeSource("google", map[source.Pair]bool{pairB: true})
 
 	var yahooCalls, googleCalls int32
 	yahooFn := yahoo.latest
-	yahoo.latest = func(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+	yahoo.latest = func(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 		atomic.AddInt32(&yahooCalls, 1)
 		return yahooFn(ctx, q)
 	}
 	googleFn := google.latest
-	google.latest = func(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+	google.latest = func(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 		atomic.AddInt32(&googleCalls, 1)
 		return googleFn(ctx, q)
 	}
 
 	reg := mapRegistry{"yahoo": yahoo, "google": google}
-	requests := []api.PriceRequest{
+	requests := []source.PriceRequest{
 		mkRequest("A", "USD", ref("yahoo", "A"), ref("google", "A")),
 		mkRequest("B", "USD", ref("google", "B"), ref("yahoo", "B")),
 	}
@@ -410,7 +410,7 @@ func TestFetch_CtxCancellation(t *testing.T) {
 	var readyOnce sync.Once
 	src := &latestOnlyFake{
 		name: "yahoo",
-		latest: func(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+		latest: func(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 			readyOnce.Do(func() { close(ready) })
 			select {
 			case <-block:
@@ -421,7 +421,7 @@ func TestFetch_CtxCancellation(t *testing.T) {
 		},
 	}
 	reg := mapRegistry{"yahoo": src}
-	requests := []api.PriceRequest{mkRequest("AAPL", "USD", ref("yahoo", "AAPL"))}
+	requests := []source.PriceRequest{mkRequest("AAPL", "USD", ref("yahoo", "AAPL"))}
 	ctx, cancel := context.WithCancel(context.Background())
 	type result struct {
 		err error
@@ -452,7 +452,7 @@ func TestFetch_CtxCancellation(t *testing.T) {
 
 func TestFetch_UnknownSource(t *testing.T) {
 	reg := mapRegistry{}
-	requests := []api.PriceRequest{
+	requests := []source.PriceRequest{
 		mkRequest("AAPL", "USD", ref("nope", "AAPL")),
 	}
 	prices, diags, err := FetchLatest(context.Background(), reg, requests)
@@ -479,12 +479,12 @@ func TestFetch_UnknownSource(t *testing.T) {
 func TestFetch_ZeroPrices_ReturnsError(t *testing.T) {
 	src := &latestOnlyFake{
 		name: "yahoo",
-		latest: func(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+		latest: func(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 			return nil, nil, errors.New("boom")
 		},
 	}
 	reg := mapRegistry{"yahoo": src}
-	requests := []api.PriceRequest{
+	requests := []source.PriceRequest{
 		mkRequest("AAPL", "USD", ref("yahoo", "AAPL")),
 	}
 	prices, _, err := FetchLatest(context.Background(), reg, requests)
@@ -497,21 +497,21 @@ func TestFetch_ZeroPrices_ReturnsError(t *testing.T) {
 }
 
 func TestFetch_OneOfManySucceeds_ReturnsNil(t *testing.T) {
-	pair := api.Pair{Commodity: "AAPL", QuoteCurrency: "USD"}
+	pair := source.Pair{Commodity: "AAPL", QuoteCurrency: "USD"}
 	good := &latestOnlyFake{
 		name: "yahoo",
-		latest: func(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+		latest: func(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 			return []ast.Price{mkPrice(t, pair)}, nil, nil
 		},
 	}
 	bad := &latestOnlyFake{
 		name: "google",
-		latest: func(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+		latest: func(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 			return nil, nil, errors.New("boom")
 		},
 	}
 	reg := mapRegistry{"yahoo": good, "google": bad}
-	requests := []api.PriceRequest{
+	requests := []source.PriceRequest{
 		mkRequest("AAPL", "USD", ref("yahoo", "AAPL")),
 		mkRequest("GOOG", "USD", ref("google", "GOOG")),
 	}
@@ -539,14 +539,14 @@ func TestFetch_ConcurrencyCap(t *testing.T) {
 	release := make(chan struct{})
 
 	reg := mapRegistry{}
-	requests := make([]api.PriceRequest, 0, numSources)
+	requests := make([]source.PriceRequest, 0, numSources)
 	for i := 0; i < numSources; i++ {
 		name := string(rune('a' + i))
 		commodity := string(rune('A' + i))
-		pair := api.Pair{Commodity: commodity, QuoteCurrency: "USD"}
+		pair := source.Pair{Commodity: commodity, QuoteCurrency: "USD"}
 		src := &latestOnlyFake{
 			name: name,
-			latest: func(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+			latest: func(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 				mu.Lock()
 				inFlight++
 				if inFlight > maxInFlight {
@@ -565,9 +565,9 @@ func TestFetch_ConcurrencyCap(t *testing.T) {
 			},
 		}
 		reg[name] = src
-		requests = append(requests, api.PriceRequest{
+		requests = append(requests, source.PriceRequest{
 			Pair:    pair,
-			Sources: []api.SourceRef{ref(name, commodity)},
+			Sources: []source.SourceRef{ref(name, commodity)},
 		})
 	}
 
@@ -614,15 +614,15 @@ func TestFetch_ConcurrencyCap(t *testing.T) {
 }
 
 func TestFetch_Observer_LevelEvents(t *testing.T) {
-	pair := api.Pair{Commodity: "AAPL", QuoteCurrency: "USD"}
+	pair := source.Pair{Commodity: "AAPL", QuoteCurrency: "USD"}
 	src := &latestOnlyFake{
 		name: "yahoo",
-		latest: func(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+		latest: func(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 			return []ast.Price{mkPrice(t, pair)}, nil, nil
 		},
 	}
 	reg := mapRegistry{"yahoo": src}
-	requests := []api.PriceRequest{mkRequest("AAPL", "USD", ref("yahoo", "AAPL"))}
+	requests := []source.PriceRequest{mkRequest("AAPL", "USD", ref("yahoo", "AAPL"))}
 
 	var (
 		mu     sync.Mutex

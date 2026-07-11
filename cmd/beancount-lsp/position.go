@@ -3,7 +3,7 @@ package main
 import (
 	"unicode/utf8"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 	"go.lsp.dev/protocol"
 )
 

@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/yugui/go-beancount/pkg/ast"
-	"github.com/yugui/go-beancount/pkg/quote/api"
+	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/quote/source"
 )
 
 // Concurrency caps the number of in-flight calls to s at n. Every
@@ -17,7 +17,7 @@ import (
 // The wrapper preserves whichever sub-interfaces s implements: if s
 // is both a LatestSource and an AtSource, the returned value
 // satisfies both. Use a type assertion to recover the desired
-// sub-interface from the returned api.Source.
+// sub-interface from the returned source.Source.
 //
 // # Goroutine safety
 //
@@ -32,7 +32,7 @@ import (
 // (source)))). Place Concurrency innermost when the underlying source
 // has a hard parallel-connection limit, so retries and rate-limited
 // waits do not themselves consume connection slots.
-func Concurrency(s api.Source, n int) api.Source {
+func Concurrency(s source.Source, n int) source.Source {
 	if n <= 0 {
 		n = 1
 	}
@@ -68,15 +68,15 @@ type callHook interface {
 // wrapSource builds a wrapper around s that re-satisfies whichever
 // sub-interfaces s implements, routing each call through hook.before
 // and the corresponding release. A nil hook is a no-op.
-func wrapSource(s api.Source, hook callHook) api.Source {
+func wrapSource(s source.Source, hook callHook) source.Source {
 	w := &wrappedSource{base: s, hook: hook}
-	if l, ok := s.(api.LatestSource); ok {
+	if l, ok := s.(source.LatestSource); ok {
 		w.latest = l
 	}
-	if a, ok := s.(api.AtSource); ok {
+	if a, ok := s.(source.AtSource); ok {
 		w.at = a
 	}
-	if r, ok := s.(api.RangeSource); ok {
+	if r, ok := s.(source.RangeSource); ok {
 		w.rng = r
 	}
 	return w.asSource()
@@ -87,11 +87,11 @@ func wrapSource(s api.Source, hook callHook) api.Source {
 // same set, so callers can recover the original interface set with a
 // type assertion.
 type wrappedSource struct {
-	base   api.Source
+	base   source.Source
 	hook   callHook
-	latest api.LatestSource
-	at     api.AtSource
-	rng    api.RangeSource
+	latest source.LatestSource
+	at     source.AtSource
+	rng    source.RangeSource
 }
 
 func (w *wrappedSource) Name() string { return w.base.Name() }
@@ -108,19 +108,19 @@ func (w *wrappedSource) call(ctx context.Context, fn func(context.Context) ([]as
 	return fn(ctx)
 }
 
-func (w *wrappedSource) doLatest(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+func (w *wrappedSource) doLatest(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 	return w.call(ctx, func(ctx context.Context) ([]ast.Price, []ast.Diagnostic, error) {
 		return w.latest.QuoteLatest(ctx, q)
 	})
 }
 
-func (w *wrappedSource) doAt(ctx context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (w *wrappedSource) doAt(ctx context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return w.call(ctx, func(ctx context.Context) ([]ast.Price, []ast.Diagnostic, error) {
 		return w.at.QuoteAt(ctx, q, at)
 	})
 }
 
-func (w *wrappedSource) doRange(ctx context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (w *wrappedSource) doRange(ctx context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return w.call(ctx, func(ctx context.Context) ([]ast.Price, []ast.Diagnostic, error) {
 		return w.rng.QuoteRange(ctx, q, start, end)
 	})
@@ -129,8 +129,8 @@ func (w *wrappedSource) doRange(ctx context.Context, q []api.SourceQuery, start,
 // asSource returns w typed against whichever sub-interface combination
 // the wrapped source satisfies. The orchestrator (and other callers)
 // recovers the appropriate sub-interface with a type assertion on the
-// returned api.Source.
-func (w *wrappedSource) asSource() api.Source {
+// returned source.Source.
+func (w *wrappedSource) asSource() source.Source {
 	hasL := w.latest != nil
 	hasA := w.at != nil
 	hasR := w.rng != nil
@@ -161,57 +161,57 @@ type baseOnly struct{ *wrappedSource }
 
 type latestOnly struct{ *wrappedSource }
 
-func (l latestOnly) QuoteLatest(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+func (l latestOnly) QuoteLatest(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 	return l.wrappedSource.doLatest(ctx, q)
 }
 
 type atOnly struct{ *wrappedSource }
 
-func (a atOnly) QuoteAt(ctx context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (a atOnly) QuoteAt(ctx context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return a.wrappedSource.doAt(ctx, q, at)
 }
 
 type rangeOnly struct{ *wrappedSource }
 
-func (r rangeOnly) QuoteRange(ctx context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (r rangeOnly) QuoteRange(ctx context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return r.wrappedSource.doRange(ctx, q, start, end)
 }
 
 type latestAt struct{ *wrappedSource }
 
-func (la latestAt) QuoteLatest(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+func (la latestAt) QuoteLatest(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 	return la.wrappedSource.doLatest(ctx, q)
 }
-func (la latestAt) QuoteAt(ctx context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (la latestAt) QuoteAt(ctx context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return la.wrappedSource.doAt(ctx, q, at)
 }
 
 type latestRange struct{ *wrappedSource }
 
-func (lr latestRange) QuoteLatest(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+func (lr latestRange) QuoteLatest(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 	return lr.wrappedSource.doLatest(ctx, q)
 }
-func (lr latestRange) QuoteRange(ctx context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (lr latestRange) QuoteRange(ctx context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return lr.wrappedSource.doRange(ctx, q, start, end)
 }
 
 type atRange struct{ *wrappedSource }
 
-func (ar atRange) QuoteAt(ctx context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (ar atRange) QuoteAt(ctx context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return ar.wrappedSource.doAt(ctx, q, at)
 }
-func (ar atRange) QuoteRange(ctx context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (ar atRange) QuoteRange(ctx context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return ar.wrappedSource.doRange(ctx, q, start, end)
 }
 
 type latestAtRange struct{ *wrappedSource }
 
-func (lar latestAtRange) QuoteLatest(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+func (lar latestAtRange) QuoteLatest(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 	return lar.wrappedSource.doLatest(ctx, q)
 }
-func (lar latestAtRange) QuoteAt(ctx context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (lar latestAtRange) QuoteAt(ctx context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return lar.wrappedSource.doAt(ctx, q, at)
 }
-func (lar latestAtRange) QuoteRange(ctx context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (lar latestAtRange) QuoteRange(ctx context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return lar.wrappedSource.doRange(ctx, q, start, end)
 }

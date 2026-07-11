@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Go library for beancount (plain-text accounting). Early stage — no Go source files yet.
+A layered Go library and CLI toolchain for beancount (plain-text accounting): language core under `pkg/core`, ledger semantics under `pkg/ledger`, frameworks under `pkg/{quote,importer,query}`, and tools under `cmd/`.
 
 ## Build System
 

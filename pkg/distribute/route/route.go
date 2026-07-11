@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/yugui/go-beancount/pkg/ast"
-	"github.com/yugui/go-beancount/pkg/format"
+	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/core/format"
 )
 
 // defaultOverrideMetaKey is the built-in metadata key used to pick a

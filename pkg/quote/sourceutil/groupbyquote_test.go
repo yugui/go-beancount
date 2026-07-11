@@ -10,14 +10,14 @@ import (
 	"time"
 
 	"github.com/cockroachdb/apd/v3"
-	"github.com/yugui/go-beancount/pkg/ast"
-	"github.com/yugui/go-beancount/pkg/quote/api"
+	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/quote/source"
 )
 
 // priceOne builds a placeholder ast.Price keyed off a SourceQuery so
 // tests can assert "the partition that received this query produced a
 // matching price".
-func priceOne(q api.SourceQuery, at time.Time) ast.Price {
+func priceOne(q source.SourceQuery, at time.Time) ast.Price {
 	var d apd.Decimal
 	_, _, _ = d.SetString("1")
 	return ast.Price{
@@ -34,7 +34,7 @@ func TestGroupByQuoteCurrency_PartitionsByQuoteCurrency(t *testing.T) {
 
 	at := &fakeAt{
 		name: "x",
-		handle: func(_ context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handle: func(_ context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			seen := make(map[string]struct{})
 			var qcs []string
 			for _, qq := range q {
@@ -53,12 +53,12 @@ func TestGroupByQuoteCurrency_PartitionsByQuoteCurrency(t *testing.T) {
 			return out, nil, nil
 		},
 	}
-	wrapped := GroupByQuoteCurrency(at).(api.AtSource)
+	wrapped := GroupByQuoteCurrency(at).(source.AtSource)
 
-	queries := []api.SourceQuery{
-		{Pair: api.Pair{Commodity: "AAPL", QuoteCurrency: "USD"}},
-		{Pair: api.Pair{Commodity: "GOOG", QuoteCurrency: "USD"}},
-		{Pair: api.Pair{Commodity: "TOYOTA", QuoteCurrency: "JPY"}},
+	queries := []source.SourceQuery{
+		{Pair: source.Pair{Commodity: "AAPL", QuoteCurrency: "USD"}},
+		{Pair: source.Pair{Commodity: "GOOG", QuoteCurrency: "USD"}},
+		{Pair: source.Pair{Commodity: "TOYOTA", QuoteCurrency: "JPY"}},
 	}
 	prices, diags, err := wrapped.QuoteAt(context.Background(), queries, utcDate(2024, time.January, 5))
 	if err != nil {
@@ -106,7 +106,7 @@ func TestGroupByQuoteCurrency_SingleCurrencyForwardsDirectly(t *testing.T) {
 	calls := 0
 	at := &fakeAt{
 		name: "x",
-		handle: func(_ context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handle: func(_ context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			mu.Lock()
 			calls++
 			mu.Unlock()
@@ -117,11 +117,11 @@ func TestGroupByQuoteCurrency_SingleCurrencyForwardsDirectly(t *testing.T) {
 			return out, nil, nil
 		},
 	}
-	wrapped := GroupByQuoteCurrency(at).(api.AtSource)
-	queries := []api.SourceQuery{
-		{Pair: api.Pair{Commodity: "AAPL", QuoteCurrency: "USD"}},
-		{Pair: api.Pair{Commodity: "GOOG", QuoteCurrency: "USD"}},
-		{Pair: api.Pair{Commodity: "MSFT", QuoteCurrency: "USD"}},
+	wrapped := GroupByQuoteCurrency(at).(source.AtSource)
+	queries := []source.SourceQuery{
+		{Pair: source.Pair{Commodity: "AAPL", QuoteCurrency: "USD"}},
+		{Pair: source.Pair{Commodity: "GOOG", QuoteCurrency: "USD"}},
+		{Pair: source.Pair{Commodity: "MSFT", QuoteCurrency: "USD"}},
 	}
 	prices, _, err := wrapped.QuoteAt(context.Background(), queries, utcDate(2024, time.January, 5))
 	if err != nil {
@@ -138,7 +138,7 @@ func TestGroupByQuoteCurrency_SingleCurrencyForwardsDirectly(t *testing.T) {
 func TestGroupByQuoteCurrency_OneFails_OthersSurvive(t *testing.T) {
 	at := &fakeAt{
 		name: "src",
-		handle: func(_ context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handle: func(_ context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			// Fail any partition addressed in JPY.
 			for _, qq := range q {
 				if qq.Pair.QuoteCurrency == "JPY" {
@@ -152,11 +152,11 @@ func TestGroupByQuoteCurrency_OneFails_OthersSurvive(t *testing.T) {
 			return out, nil, nil
 		},
 	}
-	wrapped := GroupByQuoteCurrency(at).(api.AtSource)
-	queries := []api.SourceQuery{
-		{Pair: api.Pair{Commodity: "AAPL", QuoteCurrency: "USD"}},
-		{Pair: api.Pair{Commodity: "BMW", QuoteCurrency: "EUR"}},
-		{Pair: api.Pair{Commodity: "TOYOTA", QuoteCurrency: "JPY"}},
+	wrapped := GroupByQuoteCurrency(at).(source.AtSource)
+	queries := []source.SourceQuery{
+		{Pair: source.Pair{Commodity: "AAPL", QuoteCurrency: "USD"}},
+		{Pair: source.Pair{Commodity: "BMW", QuoteCurrency: "EUR"}},
+		{Pair: source.Pair{Commodity: "TOYOTA", QuoteCurrency: "JPY"}},
 	}
 	prices, diags, err := wrapped.QuoteAt(context.Background(), queries, utcDate(2024, time.January, 5))
 	if err != nil {
@@ -191,54 +191,54 @@ func TestGroupByQuoteCurrency_PreservesSubInterfaces(t *testing.T) {
 	t.Run("AtOnly", func(t *testing.T) {
 		src := &fakeAt{
 			name: "x",
-			handle: func(context.Context, []api.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+			handle: func(context.Context, []source.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 				return nil, nil, nil
 			},
 		}
 		wrapped := GroupByQuoteCurrency(src)
-		if _, ok := wrapped.(api.AtSource); !ok {
+		if _, ok := wrapped.(source.AtSource); !ok {
 			t.Errorf("AtOnly: GroupByQuoteCurrency lost AtSource")
 		}
-		if _, ok := wrapped.(api.LatestSource); ok {
+		if _, ok := wrapped.(source.LatestSource); ok {
 			t.Errorf("AtOnly: GroupByQuoteCurrency unexpectedly added LatestSource")
 		}
-		if _, ok := wrapped.(api.RangeSource); ok {
+		if _, ok := wrapped.(source.RangeSource); ok {
 			t.Errorf("AtOnly: GroupByQuoteCurrency unexpectedly added RangeSource")
 		}
 	})
 	t.Run("LatestOnly", func(t *testing.T) {
 		src := &fakeLatest{
 			name: "x",
-			handle: func(context.Context, []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+			handle: func(context.Context, []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 				return nil, nil, nil
 			},
 		}
 		wrapped := GroupByQuoteCurrency(src)
-		if _, ok := wrapped.(api.LatestSource); !ok {
+		if _, ok := wrapped.(source.LatestSource); !ok {
 			t.Errorf("LatestOnly: GroupByQuoteCurrency lost LatestSource")
 		}
-		if _, ok := wrapped.(api.AtSource); ok {
+		if _, ok := wrapped.(source.AtSource); ok {
 			t.Errorf("LatestOnly: GroupByQuoteCurrency unexpectedly added AtSource")
 		}
-		if _, ok := wrapped.(api.RangeSource); ok {
+		if _, ok := wrapped.(source.RangeSource); ok {
 			t.Errorf("LatestOnly: GroupByQuoteCurrency unexpectedly added RangeSource")
 		}
 	})
 	t.Run("RangeOnly", func(t *testing.T) {
 		src := &fakeRange{
 			name: "x",
-			handle: func(context.Context, []api.SourceQuery, time.Time, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+			handle: func(context.Context, []source.SourceQuery, time.Time, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 				return nil, nil, nil
 			},
 		}
 		wrapped := GroupByQuoteCurrency(src)
-		if _, ok := wrapped.(api.RangeSource); !ok {
+		if _, ok := wrapped.(source.RangeSource); !ok {
 			t.Errorf("RangeOnly: GroupByQuoteCurrency lost RangeSource")
 		}
-		if _, ok := wrapped.(api.AtSource); ok {
+		if _, ok := wrapped.(source.AtSource); ok {
 			t.Errorf("RangeOnly: GroupByQuoteCurrency unexpectedly added AtSource")
 		}
-		if _, ok := wrapped.(api.LatestSource); ok {
+		if _, ok := wrapped.(source.LatestSource); ok {
 			t.Errorf("RangeOnly: GroupByQuoteCurrency unexpectedly added LatestSource")
 		}
 	})
@@ -247,24 +247,24 @@ func TestGroupByQuoteCurrency_PreservesSubInterfaces(t *testing.T) {
 // fakeAll implements all three sub-interfaces for the all-shapes test.
 type fakeAll struct {
 	name         string
-	handleLatest func(context.Context, []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error)
-	handleAt     func(context.Context, []api.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error)
-	handleRange  func(context.Context, []api.SourceQuery, time.Time, time.Time) ([]ast.Price, []ast.Diagnostic, error)
+	handleLatest func(context.Context, []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error)
+	handleAt     func(context.Context, []source.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error)
+	handleRange  func(context.Context, []source.SourceQuery, time.Time, time.Time) ([]ast.Price, []ast.Diagnostic, error)
 }
 
 func (f *fakeAll) Name() string { return f.name }
-func (f *fakeAll) QuoteLatest(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+func (f *fakeAll) QuoteLatest(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 	return f.handleLatest(ctx, q)
 }
-func (f *fakeAll) QuoteAt(ctx context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (f *fakeAll) QuoteAt(ctx context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return f.handleAt(ctx, q, at)
 }
-func (f *fakeAll) QuoteRange(ctx context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (f *fakeAll) QuoteRange(ctx context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return f.handleRange(ctx, q, start, end)
 }
 
 func TestGroupByQuoteCurrency_AllSubInterfaces(t *testing.T) {
-	emit := func(q []api.SourceQuery, when time.Time) []ast.Price {
+	emit := func(q []source.SourceQuery, when time.Time) []ast.Price {
 		out := make([]ast.Price, 0, len(q))
 		for _, qq := range q {
 			out = append(out, priceOne(qq, when))
@@ -279,7 +279,7 @@ func TestGroupByQuoteCurrency_AllSubInterfaces(t *testing.T) {
 		rangeCalls  [][]string
 	}
 	var obs observed
-	recordQCs := func(q []api.SourceQuery) []string {
+	recordQCs := func(q []source.SourceQuery) []string {
 		seen := make(map[string]struct{})
 		var qcs []string
 		for _, qq := range q {
@@ -293,19 +293,19 @@ func TestGroupByQuoteCurrency_AllSubInterfaces(t *testing.T) {
 
 	src := &fakeAll{
 		name: "all",
-		handleLatest: func(_ context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+		handleLatest: func(_ context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 			obs.mu.Lock()
 			obs.latestCalls = append(obs.latestCalls, recordQCs(q))
 			obs.mu.Unlock()
 			return emit(q, time.Time{}), nil, nil
 		},
-		handleAt: func(_ context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handleAt: func(_ context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			obs.mu.Lock()
 			obs.atCalls = append(obs.atCalls, recordQCs(q))
 			obs.mu.Unlock()
 			return emit(q, at), nil, nil
 		},
-		handleRange: func(_ context.Context, q []api.SourceQuery, start, _ time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handleRange: func(_ context.Context, q []source.SourceQuery, start, _ time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			obs.mu.Lock()
 			obs.rangeCalls = append(obs.rangeCalls, recordQCs(q))
 			obs.mu.Unlock()
@@ -314,21 +314,21 @@ func TestGroupByQuoteCurrency_AllSubInterfaces(t *testing.T) {
 	}
 
 	wrapped := GroupByQuoteCurrency(src)
-	queries := []api.SourceQuery{
-		{Pair: api.Pair{Commodity: "AAPL", QuoteCurrency: "USD"}},
-		{Pair: api.Pair{Commodity: "BMW", QuoteCurrency: "EUR"}},
-		{Pair: api.Pair{Commodity: "TOYOTA", QuoteCurrency: "JPY"}},
+	queries := []source.SourceQuery{
+		{Pair: source.Pair{Commodity: "AAPL", QuoteCurrency: "USD"}},
+		{Pair: source.Pair{Commodity: "BMW", QuoteCurrency: "EUR"}},
+		{Pair: source.Pair{Commodity: "TOYOTA", QuoteCurrency: "JPY"}},
 	}
 
-	asLatest := wrapped.(api.LatestSource)
+	asLatest := wrapped.(source.LatestSource)
 	if prices, _, err := asLatest.QuoteLatest(context.Background(), queries); err != nil || len(prices) != 3 {
 		t.Errorf("Latest: prices=%d err=%v, want 3 prices nil err", len(prices), err)
 	}
-	asAt := wrapped.(api.AtSource)
+	asAt := wrapped.(source.AtSource)
 	if prices, _, err := asAt.QuoteAt(context.Background(), queries, utcDate(2024, time.January, 5)); err != nil || len(prices) != 3 {
 		t.Errorf("At: prices=%d err=%v, want 3 prices nil err", len(prices), err)
 	}
-	asRange := wrapped.(api.RangeSource)
+	asRange := wrapped.(source.RangeSource)
 	if prices, _, err := asRange.QuoteRange(context.Background(), queries, utcDate(2024, time.January, 1), utcDate(2024, time.January, 5)); err != nil || len(prices) != 3 {
 		t.Errorf("Range: prices=%d err=%v, want 3 prices nil err", len(prices), err)
 	}
@@ -372,7 +372,7 @@ func TestGroupByQuoteCurrency_CtxCancel_ReturnsPartials(t *testing.T) {
 
 	at := &fakeAt{
 		name: "x",
-		handle: func(ctx context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handle: func(ctx context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			isJPY := false
 			for _, qq := range q {
 				if qq.Pair.QuoteCurrency == "JPY" {
@@ -396,10 +396,10 @@ func TestGroupByQuoteCurrency_CtxCancel_ReturnsPartials(t *testing.T) {
 			return out, nil, nil
 		},
 	}
-	wrapped := GroupByQuoteCurrency(at).(api.AtSource)
-	queries := []api.SourceQuery{
-		{Pair: api.Pair{Commodity: "AAPL", QuoteCurrency: "USD"}},
-		{Pair: api.Pair{Commodity: "TOYOTA", QuoteCurrency: "JPY"}},
+	wrapped := GroupByQuoteCurrency(at).(source.AtSource)
+	queries := []source.SourceQuery{
+		{Pair: source.Pair{Commodity: "AAPL", QuoteCurrency: "USD"}},
+		{Pair: source.Pair{Commodity: "TOYOTA", QuoteCurrency: "JPY"}},
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -458,12 +458,12 @@ func TestGroupByQuoteCurrency_EmptyInput(t *testing.T) {
 	var calls int
 	at := &fakeAt{
 		name: "x",
-		handle: func(context.Context, []api.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handle: func(context.Context, []source.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			calls++
 			return nil, nil, nil
 		},
 	}
-	wrapped := GroupByQuoteCurrency(at).(api.AtSource)
+	wrapped := GroupByQuoteCurrency(at).(source.AtSource)
 	prices, diags, err := wrapped.QuoteAt(context.Background(), nil, utcDate(2024, time.January, 5))
 	if err != nil {
 		t.Fatalf("QuoteAt err: %v", err)

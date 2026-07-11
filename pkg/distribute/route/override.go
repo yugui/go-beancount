@@ -3,7 +3,7 @@ package route
 import (
 	"strings"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 )
 
 // longestAccountOverride returns the override whose Prefix is the longest

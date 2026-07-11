@@ -5,9 +5,8 @@ import (
 	"time"
 
 	"github.com/cockroachdb/apd/v3"
-	"github.com/yugui/go-beancount/pkg/ast"
-	"github.com/yugui/go-beancount/pkg/inventory"
-	"github.com/yugui/go-beancount/pkg/query/api"
+	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/ledger/inventory"
 	"github.com/yugui/go-beancount/pkg/query/env"
 	"github.com/yugui/go-beancount/pkg/query/price"
 	"github.com/yugui/go-beancount/pkg/query/types"
@@ -35,12 +34,12 @@ func init() {
 	registerContextScalar("value", []types.Type{types.Inventory, types.Date}, types.Inventory, valueInventory)
 }
 
-func registerContextScalar(name string, in []types.Type, out types.Type, fn api.Scalar) {
-	env.Register(api.Function{
+func registerContextScalar(name string, in []types.Type, out types.Type, fn env.Scalar) {
+	env.Register(env.Function{
 		Name:   name,
 		In:     in,
 		Out:    out,
-		Flavor: api.ScalarFlavor,
+		Flavor: env.ScalarFlavor,
 		Scalar: fn,
 	})
 }

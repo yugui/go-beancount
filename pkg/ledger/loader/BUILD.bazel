@@ -1,0 +1,34 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "loader",
+    srcs = [
+        "loader.go",
+        "option.go",
+    ],
+    importpath = "github.com/yugui/go-beancount/pkg/ledger/loader",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/core/ast",
+        "//pkg/ledger/loader/internal/booking",
+        "//pkg/ledger/postproc",
+        "//pkg/ledger/validation/balance",
+        "//pkg/ledger/validation/document",
+        "//pkg/ledger/validation/pad",
+        "//pkg/ledger/validation/validations",
+    ],
+)
+
+go_test(
+    name = "loader_test",
+    srcs = [
+        "loader_test.go",
+        "overlay_test.go",
+    ],
+    deps = [
+        ":loader",
+        "//pkg/core/ast",
+        "@com_github_cockroachdb_apd_v3//:apd",
+        "@com_github_google_go_cmp//cmp",
+    ],
+)

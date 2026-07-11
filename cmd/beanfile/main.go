@@ -73,12 +73,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/core/printer"
 	"github.com/yugui/go-beancount/pkg/distribute/dedup"
 	"github.com/yugui/go-beancount/pkg/distribute/merge"
 	"github.com/yugui/go-beancount/pkg/distribute/route"
 	"github.com/yugui/go-beancount/pkg/distribute/route/routeconfig"
-	"github.com/yugui/go-beancount/pkg/printer"
 )
 
 func main() {

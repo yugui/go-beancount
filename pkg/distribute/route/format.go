@@ -2,7 +2,7 @@ package route
 
 import (
 	"github.com/yugui/go-beancount/internal/formatopt"
-	"github.com/yugui/go-beancount/pkg/format"
+	"github.com/yugui/go-beancount/pkg/core/format"
 )
 
 // resolvedFormat carries the seven format fields with concrete values

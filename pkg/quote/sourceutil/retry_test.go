@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yugui/go-beancount/pkg/ast"
-	"github.com/yugui/go-beancount/pkg/quote/api"
+	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/quote/source"
 )
 
 type httpErr struct {
@@ -50,7 +50,7 @@ func TestRetryOnErrorRetriesUntilSuccess(t *testing.T) {
 	var attempts int64
 	at := &fakeAt{
 		name: "x",
-		handle: func(context.Context, []api.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handle: func(context.Context, []source.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			n := atomic.AddInt64(&attempts, 1)
 			if n < 3 {
 				return nil, nil, &httpErr{code: 503, msg: "down"}
@@ -64,7 +64,7 @@ func TestRetryOnErrorRetriesUntilSuccess(t *testing.T) {
 		MaxDelay:    10 * time.Millisecond,
 		Jitter:      0,
 	}
-	src := RetryOnError(at, pol).(api.AtSource)
+	src := RetryOnError(at, pol).(source.AtSource)
 	_, _, err := src.QuoteAt(context.Background(), nil, time.Time{})
 	if err != nil {
 		t.Errorf("err=%v, want nil", err)
@@ -78,7 +78,7 @@ func TestRetryOnErrorExhausts(t *testing.T) {
 	var attempts int64
 	at := &fakeAt{
 		name: "x",
-		handle: func(context.Context, []api.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handle: func(context.Context, []source.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			atomic.AddInt64(&attempts, 1)
 			return nil, nil, &httpErr{code: 500, msg: "always"}
 		},
@@ -88,7 +88,7 @@ func TestRetryOnErrorExhausts(t *testing.T) {
 		BaseDelay:   1 * time.Millisecond,
 		MaxDelay:    5 * time.Millisecond,
 	}
-	src := RetryOnError(at, pol).(api.AtSource)
+	src := RetryOnError(at, pol).(source.AtSource)
 	_, _, err := src.QuoteAt(context.Background(), nil, time.Time{})
 	if err == nil {
 		t.Errorf("err=nil, want error")
@@ -102,7 +102,7 @@ func TestRetryOnErrorNonRetriableFailsFast(t *testing.T) {
 	var attempts int64
 	at := &fakeAt{
 		name: "x",
-		handle: func(context.Context, []api.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handle: func(context.Context, []source.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			atomic.AddInt64(&attempts, 1)
 			return nil, nil, errors.New("not retriable")
 		},
@@ -111,7 +111,7 @@ func TestRetryOnErrorNonRetriableFailsFast(t *testing.T) {
 		MaxAttempts: 5,
 		BaseDelay:   1 * time.Millisecond,
 	}
-	src := RetryOnError(at, pol).(api.AtSource)
+	src := RetryOnError(at, pol).(source.AtSource)
 	_, _, err := src.QuoteAt(context.Background(), nil, time.Time{})
 	if err == nil {
 		t.Errorf("expected error")
@@ -126,7 +126,7 @@ func TestRetryOnErrorCustomIsRetriable(t *testing.T) {
 	custom := errors.New("custom-transient")
 	at := &fakeAt{
 		name: "x",
-		handle: func(context.Context, []api.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handle: func(context.Context, []source.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			n := atomic.AddInt64(&attempts, 1)
 			if n < 2 {
 				return nil, nil, custom
@@ -139,7 +139,7 @@ func TestRetryOnErrorCustomIsRetriable(t *testing.T) {
 		BaseDelay:   1 * time.Millisecond,
 		IsRetriable: func(err error) bool { return errors.Is(err, custom) },
 	}
-	src := RetryOnError(at, pol).(api.AtSource)
+	src := RetryOnError(at, pol).(source.AtSource)
 	_, _, err := src.QuoteAt(context.Background(), nil, time.Time{})
 	if err != nil {
 		t.Errorf("err=%v, want nil", err)
@@ -152,19 +152,21 @@ func TestRetryOnErrorCustomIsRetriable(t *testing.T) {
 func TestRetryOnErrorPreservesSubInterfaces(t *testing.T) {
 	src := &fakeLatestAt{
 		name: "x",
-		handleAt: func(context.Context, []api.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handleAt: func(context.Context, []source.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			return nil, nil, nil
 		},
-		handleLatest: func(context.Context, []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) { return nil, nil, nil },
+		handleLatest: func(context.Context, []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+			return nil, nil, nil
+		},
 	}
 	wrapped := RetryOnError(src, RetryPolicy{})
-	if _, ok := wrapped.(api.LatestSource); !ok {
+	if _, ok := wrapped.(source.LatestSource); !ok {
 		t.Errorf("RetryOnError lost LatestSource sub-interface")
 	}
-	if _, ok := wrapped.(api.AtSource); !ok {
+	if _, ok := wrapped.(source.AtSource); !ok {
 		t.Errorf("RetryOnError lost AtSource sub-interface")
 	}
-	if _, ok := wrapped.(api.RangeSource); ok {
+	if _, ok := wrapped.(source.RangeSource); ok {
 		t.Errorf("RetryOnError unexpectedly added RangeSource sub-interface")
 	}
 }

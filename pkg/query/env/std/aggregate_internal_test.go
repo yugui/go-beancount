@@ -5,9 +5,9 @@ import (
 	"time"
 
 	"github.com/cockroachdb/apd/v3"
-	"github.com/yugui/go-beancount/pkg/ast"
-	"github.com/yugui/go-beancount/pkg/inventory"
-	"github.com/yugui/go-beancount/pkg/query/api"
+	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/ledger/inventory"
+	"github.com/yugui/go-beancount/pkg/query/env"
 	"github.com/yugui/go-beancount/pkg/query/types"
 )
 
@@ -30,7 +30,7 @@ func decOf(t *testing.T, s string) apd.Decimal {
 // partials combined via Merge (Add-then-Merge), and asserts the Results are
 // equal. split is the index at which rows are partitioned between the two
 // partials.
-func assertMergeLaw(t *testing.T, newAcc api.NewAccumulator, rows [][]types.Value, split int) {
+func assertMergeLaw(t *testing.T, newAcc env.NewAccumulator, rows [][]types.Value, split int) {
 	t.Helper()
 
 	all := newAcc()
@@ -71,14 +71,14 @@ func TestMergeLawCount(t *testing.T) {
 	rows := [][]types.Value{
 		{types.NewInt(1)}, {types.Null(types.Int)}, {types.NewInt(3)}, {types.NewInt(4)},
 	}
-	assertMergeLaw(t, func() api.Accumulator { return &countAcc{} }, rows, 2)
+	assertMergeLaw(t, func() env.Accumulator { return &countAcc{} }, rows, 2)
 }
 
 func TestMergeLawSumInt(t *testing.T) {
 	rows := [][]types.Value{
 		{types.NewInt(10)}, {types.Null(types.Int)}, {types.NewInt(-5)}, {types.NewInt(7)},
 	}
-	assertMergeLaw(t, func() api.Accumulator { return &sumIntAcc{} }, rows, 2)
+	assertMergeLaw(t, func() env.Accumulator { return &sumIntAcc{} }, rows, 2)
 }
 
 func TestMergeLawSumDecimal(t *testing.T) {
@@ -88,7 +88,7 @@ func TestMergeLawSumDecimal(t *testing.T) {
 		{types.NewDecimal(decOf(t, "2.25"))},
 		{types.NewDecimal(decOf(t, "-0.75"))},
 	}
-	assertMergeLaw(t, func() api.Accumulator { return &sumDecimalAcc{} }, rows, 1)
+	assertMergeLaw(t, func() env.Accumulator { return &sumDecimalAcc{} }, rows, 1)
 }
 
 func TestMergeLawSumPosition(t *testing.T) {
@@ -98,7 +98,7 @@ func TestMergeLawSumPosition(t *testing.T) {
 	rows := [][]types.Value{
 		{pos("10", "USD")}, {pos("5", "JPY")}, {pos("-4", "USD")}, {pos("1", "JPY")},
 	}
-	assertMergeLaw(t, func() api.Accumulator {
+	assertMergeLaw(t, func() env.Accumulator {
 		return &sumPositionAcc{inv: inventory.NewInventory()}
 	}, rows, 2)
 }
@@ -107,8 +107,8 @@ func TestMergeLawMinMax(t *testing.T) {
 	rows := [][]types.Value{
 		{types.NewInt(5)}, {types.NewInt(-3)}, {types.Null(types.Int)}, {types.NewInt(9)}, {types.NewInt(1)},
 	}
-	assertMergeLaw(t, func() api.Accumulator { return &minMaxAcc{out: types.Int, dir: -1} }, rows, 2)
-	assertMergeLaw(t, func() api.Accumulator { return &minMaxAcc{out: types.Int, dir: +1} }, rows, 2)
+	assertMergeLaw(t, func() env.Accumulator { return &minMaxAcc{out: types.Int, dir: -1} }, rows, 2)
+	assertMergeLaw(t, func() env.Accumulator { return &minMaxAcc{out: types.Int, dir: +1} }, rows, 2)
 }
 
 func TestMergeLawFirstLast(t *testing.T) {
@@ -118,6 +118,6 @@ func TestMergeLawFirstLast(t *testing.T) {
 		{types.NewDate(time.Date(2021, 1, 1, 0, 0, 0, 0, time.UTC))},
 		{types.NewDate(time.Date(2022, 1, 1, 0, 0, 0, 0, time.UTC))},
 	}
-	assertMergeLaw(t, func() api.Accumulator { return &edgeAcc{out: types.Date} }, rows, 2)             // first
-	assertMergeLaw(t, func() api.Accumulator { return &edgeAcc{out: types.Date, last: true} }, rows, 2) // last
+	assertMergeLaw(t, func() env.Accumulator { return &edgeAcc{out: types.Date} }, rows, 2)             // first
+	assertMergeLaw(t, func() env.Accumulator { return &edgeAcc{out: types.Date, last: true} }, rows, 2) // last
 }

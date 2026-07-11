@@ -10,7 +10,7 @@ go_library(
     importpath = "github.com/yugui/go-beancount/pkg/importer/std/csvimp",
     visibility = ["//visibility:public"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/importer",
         "//pkg/importer/std/csvbase",
         "//pkg/importer/std/csvkit",
@@ -32,10 +32,10 @@ go_test(
     embed = [":csvimp"],
     race = "on",
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
+        "//pkg/core/printer",
         "//pkg/importer",
         "//pkg/importer/std/csvbase",
-        "//pkg/printer",
         "@com_github_burntsushi_toml//:toml",
         "@org_golang_x_text//encoding/japanese",
         "@org_golang_x_text//transform",

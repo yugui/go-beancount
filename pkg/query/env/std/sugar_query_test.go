@@ -7,9 +7,8 @@ import (
 
 	"github.com/cockroachdb/apd/v3"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 	"github.com/yugui/go-beancount/pkg/query"
-	"github.com/yugui/go-beancount/pkg/query/api"
 	"github.com/yugui/go-beancount/pkg/query/env"
 	"github.com/yugui/go-beancount/pkg/query/types"
 )
@@ -19,12 +18,12 @@ import (
 // function registry rather than a hardcoded cost/units/value set. Registered
 // once at init since env.Register panics on a duplicate signature.
 func init() {
-	env.Register(api.Function{
+	env.Register(env.Function{
 		Name:   "halfunits",
 		In:     []types.Type{types.Position},
 		Out:    types.Amount,
-		Flavor: api.ScalarFlavor,
-		Scalar: api.Pure(func(args []types.Value) (types.Value, error) {
+		Flavor: env.ScalarFlavor,
+		Scalar: env.Pure(func(args []types.Value) (types.Value, error) {
 			p, ok := types.AsPosition(args[0])
 			if !ok {
 				return types.Null(types.Amount), nil

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 )
 
 // Chain runs every Hook in reg.Names() order against in and returns the

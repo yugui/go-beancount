@@ -1,0 +1,26 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "closetree",
+    srcs = [
+        "doc.go",
+        "plugin.go",
+    ],
+    importpath = "github.com/yugui/go-beancount/pkg/ledger/postproc/std/closetree",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/core/ast",
+        "//pkg/ledger/postproc",
+    ],
+)
+
+go_test(
+    name = "closetree_test",
+    srcs = ["plugin_test.go"],
+    embed = [":closetree"],
+    deps = [
+        "//pkg/core/ast",
+        "//pkg/ledger/postproc",
+        "@com_github_google_go_cmp//cmp",
+    ],
+)

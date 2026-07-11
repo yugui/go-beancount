@@ -16,7 +16,7 @@ go_library(
     importpath = "github.com/yugui/go-beancount/pkg/importer/std/csvbase",
     visibility = ["//visibility:public"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/importer",
         "//pkg/importer/importerutil",
         "//pkg/importer/std/csvkit",
@@ -40,7 +40,7 @@ go_test(
     embed = [":csvbase"],
     race = "on",
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/importer",
         "//pkg/importer/std/csvkit",
         "@com_github_cockroachdb_apd_v3//:apd",

@@ -16,7 +16,7 @@ var (
 
 // RegisterFactory installs f under the given kind in the package-global
 // kind registry. It panics if a Factory has already been registered
-// under the same kind, mirroring the pattern in pkg/quote.Register.
+// under the same kind, mirroring the pattern in pkg/quote/source.Register.
 // Intended to be called from an init() function (in-tree kinds) or
 // from a goplug InitPlugin callback (plugin kinds). Safe for
 // concurrent use; reads (New, KindNames) MAY run concurrently with

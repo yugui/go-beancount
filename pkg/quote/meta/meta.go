@@ -13,8 +13,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/yugui/go-beancount/pkg/ast"
-	"github.com/yugui/go-beancount/pkg/quote/api"
+	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/quote/source"
 )
 
 // DefaultMetaKey is the bean-price-compatible meta key on a
@@ -66,7 +66,7 @@ const (
 //
 // commodity is the owning Commodity directive's currency, used to
 // fill the produced Pair.Commodity. raw is the meta value string.
-func ParsePriceMeta(commodity, raw string) ([]api.PriceRequest, []ast.Diagnostic) {
+func ParsePriceMeta(commodity, raw string) ([]source.PriceRequest, []ast.Diagnostic) {
 	if strings.TrimSpace(raw) == "" {
 		return nil, []ast.Diagnostic{{
 			Code:     CodeSyntax,
@@ -76,7 +76,7 @@ func ParsePriceMeta(commodity, raw string) ([]api.PriceRequest, []ast.Diagnostic
 	}
 
 	var (
-		requests []api.PriceRequest
+		requests []source.PriceRequest
 		diags    []ast.Diagnostic
 	)
 	for _, psource := range splitWhitespace(raw) {
@@ -95,7 +95,7 @@ func ParsePriceMeta(commodity, raw string) ([]api.PriceRequest, []ast.Diagnostic
 // overridden by the CLI's --meta-key flag. Returns (nil, nil) if the
 // meta key is absent. If the value is not a string, returns a
 // diagnostic with code "quote-meta-wrong-type" carrying c.Span.
-func ExtractFromCommodity(c *ast.Commodity, metaKey string) ([]api.PriceRequest, []ast.Diagnostic) {
+func ExtractFromCommodity(c *ast.Commodity, metaKey string) ([]source.PriceRequest, []ast.Diagnostic) {
 	if c == nil {
 		return nil, nil
 	}
@@ -125,12 +125,12 @@ func ExtractFromCommodity(c *ast.Commodity, metaKey string) ([]api.PriceRequest,
 // parsePsource parses one whitespace-separated psource segment. ok is
 // false when the segment was malformed; in that case diags carries a
 // single explanatory entry and req is the zero value.
-func parsePsource(commodity, psource string) (req api.PriceRequest, diags []ast.Diagnostic, ok bool) {
+func parsePsource(commodity, psource string) (req source.PriceRequest, diags []ast.Diagnostic, ok bool) {
 	// '^' inverted-quote prefix is reserved syntax in bean-price; we
 	// reject it explicitly so a future implementation can detect the
 	// extension point.
 	if strings.HasPrefix(psource, "^") {
-		return api.PriceRequest{}, []ast.Diagnostic{{
+		return source.PriceRequest{}, []ast.Diagnostic{{
 			Code:     CodeUnsupported,
 			Severity: ast.Warning,
 			Message: fmt.Sprintf(
@@ -145,7 +145,7 @@ func parsePsource(commodity, psource string) (req api.PriceRequest, diags []ast.
 		// external --quote default is provided; Phase 7 has no such
 		// default and treats this as the "unsupported" extension
 		// point rather than a syntax error.
-		return api.PriceRequest{}, []ast.Diagnostic{{
+		return source.PriceRequest{}, []ast.Diagnostic{{
 			Code:     CodeUnsupported,
 			Severity: ast.Warning,
 			Message: fmt.Sprintf(
@@ -157,7 +157,7 @@ func parsePsource(commodity, psource string) (req api.PriceRequest, diags []ast.
 	quoteCurrency := psource[:colon]
 	chain := psource[colon+1:]
 	if quoteCurrency == "" {
-		return api.PriceRequest{}, []ast.Diagnostic{{
+		return source.PriceRequest{}, []ast.Diagnostic{{
 			Code:     CodeSyntax,
 			Severity: ast.Warning,
 			Message: fmt.Sprintf(
@@ -165,7 +165,7 @@ func parsePsource(commodity, psource string) (req api.PriceRequest, diags []ast.
 		}}, false
 	}
 	if chain == "" {
-		return api.PriceRequest{}, []ast.Diagnostic{{
+		return source.PriceRequest{}, []ast.Diagnostic{{
 			Code:     CodeSyntax,
 			Severity: ast.Warning,
 			Message: fmt.Sprintf(
@@ -174,16 +174,16 @@ func parsePsource(commodity, psource string) (req api.PriceRequest, diags []ast.
 	}
 
 	entries := strings.Split(chain, ",")
-	sources := make([]api.SourceRef, 0, len(entries))
+	sources := make([]source.SourceRef, 0, len(entries))
 	for _, entry := range entries {
 		ref, d, entryOK := parseEntry(psource, entry)
 		if !entryOK {
-			return api.PriceRequest{}, d, false
+			return source.PriceRequest{}, d, false
 		}
 		sources = append(sources, ref)
 	}
-	return api.PriceRequest{
-		Pair:    api.Pair{Commodity: commodity, QuoteCurrency: quoteCurrency},
+	return source.PriceRequest{
+		Pair:    source.Pair{Commodity: commodity, QuoteCurrency: quoteCurrency},
 		Sources: sources,
 	}, nil, true
 }
@@ -192,10 +192,10 @@ func parsePsource(commodity, psource string) (req api.PriceRequest, diags []ast.
 // itself contain ':' characters — only the first '/' separates source
 // from symbol — so we use IndexByte rather than Split to preserve
 // "NASDAQ:GOOG"-style symbols.
-func parseEntry(psource, entry string) (api.SourceRef, []ast.Diagnostic, bool) {
+func parseEntry(psource, entry string) (source.SourceRef, []ast.Diagnostic, bool) {
 	slash := strings.IndexByte(entry, '/')
 	if slash < 0 {
-		return api.SourceRef{}, []ast.Diagnostic{{
+		return source.SourceRef{}, []ast.Diagnostic{{
 			Code:     CodeSyntax,
 			Severity: ast.Warning,
 			Message: fmt.Sprintf(
@@ -203,10 +203,10 @@ func parseEntry(psource, entry string) (api.SourceRef, []ast.Diagnostic, bool) {
 				psource, entry),
 		}}, false
 	}
-	source := entry[:slash]
+	srcName := entry[:slash]
 	symbol := entry[slash+1:]
-	if source == "" {
-		return api.SourceRef{}, []ast.Diagnostic{{
+	if srcName == "" {
+		return source.SourceRef{}, []ast.Diagnostic{{
 			Code:     CodeSyntax,
 			Severity: ast.Warning,
 			Message: fmt.Sprintf(
@@ -215,7 +215,7 @@ func parseEntry(psource, entry string) (api.SourceRef, []ast.Diagnostic, bool) {
 		}}, false
 	}
 	if symbol == "" {
-		return api.SourceRef{}, []ast.Diagnostic{{
+		return source.SourceRef{}, []ast.Diagnostic{{
 			Code:     CodeSyntax,
 			Severity: ast.Warning,
 			Message: fmt.Sprintf(
@@ -223,7 +223,7 @@ func parseEntry(psource, entry string) (api.SourceRef, []ast.Diagnostic, bool) {
 				psource, entry),
 		}}, false
 	}
-	return api.SourceRef{Source: source, Symbol: symbol}, nil, true
+	return source.SourceRef{Source: srcName, Symbol: symbol}, nil, true
 }
 
 // splitWhitespace splits raw on runs of ASCII whitespace (space, tab)

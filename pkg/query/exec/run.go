@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/yugui/go-beancount/pkg/inventory"
-	"github.com/yugui/go-beancount/pkg/query/api"
+	"github.com/yugui/go-beancount/pkg/ledger/inventory"
+	"github.com/yugui/go-beancount/pkg/query/env"
 	"github.com/yugui/go-beancount/pkg/query/table"
 	"github.com/yugui/go-beancount/pkg/query/types"
 )
@@ -88,7 +88,7 @@ func (c *Compiled) runScalar(ctx context.Context) (rows, keys [][]types.Value, e
 // group holds the per-group accumulators (one per aggregate slot) and a
 // representative row used to evaluate group-key columns at projection time.
 type group struct {
-	accs []api.Accumulator
+	accs []env.Accumulator
 	rep  table.Row
 }
 
@@ -206,15 +206,15 @@ func (c *Compiled) groupPasses(ectx *evalCtx) (bool, error) {
 	return ok && b, nil
 }
 
-func (c *Compiled) newAccumulators() []api.Accumulator {
-	accs := make([]api.Accumulator, len(c.slots))
+func (c *Compiled) newAccumulators() []env.Accumulator {
+	accs := make([]env.Accumulator, len(c.slots))
 	for i, s := range c.slots {
 		accs[i] = s.newAcc()
 	}
 	return accs
 }
 
-func (c *Compiled) addToSlots(accs []api.Accumulator, ectx *evalCtx) error {
+func (c *Compiled) addToSlots(accs []env.Accumulator, ectx *evalCtx) error {
 	for i, s := range c.slots {
 		args, err := evalRow(s.args, ectx)
 		if err != nil {

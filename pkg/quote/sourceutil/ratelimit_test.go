@@ -6,19 +6,19 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yugui/go-beancount/pkg/ast"
-	"github.com/yugui/go-beancount/pkg/quote/api"
+	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/quote/source"
 )
 
 func TestRateLimitEnforcesRate(t *testing.T) {
 	at := &fakeAt{
 		name: "x",
-		handle: func(context.Context, []api.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handle: func(context.Context, []source.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			return nil, nil, nil
 		},
 	}
 	// 10 rps, burst 1: first call free, then 100ms between calls.
-	src := RateLimit(at, 10, 1).(api.AtSource)
+	src := RateLimit(at, 10, 1).(source.AtSource)
 
 	start := time.Now()
 	for i := 0; i < 3; i++ {
@@ -40,12 +40,12 @@ func TestRateLimitEnforcesRate(t *testing.T) {
 func TestRateLimitHonoursCancellation(t *testing.T) {
 	at := &fakeAt{
 		name: "x",
-		handle: func(context.Context, []api.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handle: func(context.Context, []source.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			return nil, nil, nil
 		},
 	}
 	// 0.5 rps, burst 1: first call free, then 2s wait.
-	src := RateLimit(at, 0.5, 1).(api.AtSource)
+	src := RateLimit(at, 0.5, 1).(source.AtSource)
 
 	// Consume the first token.
 	_, _, err := src.QuoteAt(context.Background(), nil, time.Time{})
@@ -65,16 +65,18 @@ func TestRateLimitHonoursCancellation(t *testing.T) {
 func TestRateLimitPreservesSubInterfaces(t *testing.T) {
 	src := &fakeLatestAt{
 		name: "x",
-		handleAt: func(context.Context, []api.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handleAt: func(context.Context, []source.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			return nil, nil, nil
 		},
-		handleLatest: func(context.Context, []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) { return nil, nil, nil },
+		handleLatest: func(context.Context, []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+			return nil, nil, nil
+		},
 	}
 	wrapped := RateLimit(src, 100, 10)
-	if _, ok := wrapped.(api.LatestSource); !ok {
+	if _, ok := wrapped.(source.LatestSource); !ok {
 		t.Errorf("RateLimit lost LatestSource sub-interface")
 	}
-	if _, ok := wrapped.(api.AtSource); !ok {
+	if _, ok := wrapped.(source.AtSource); !ok {
 		t.Errorf("RateLimit lost AtSource sub-interface")
 	}
 }
@@ -83,11 +85,11 @@ func TestRateLimitFractionalRPS(t *testing.T) {
 	// 2 rps -> 500ms between calls after burst.
 	at := &fakeAt{
 		name: "x",
-		handle: func(context.Context, []api.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handle: func(context.Context, []source.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			return nil, nil, nil
 		},
 	}
-	src := RateLimit(at, 2, 1).(api.AtSource)
+	src := RateLimit(at, 2, 1).(source.AtSource)
 	start := time.Now()
 	_, _, _ = src.QuoteAt(context.Background(), nil, time.Time{})
 	_, _, _ = src.QuoteAt(context.Background(), nil, time.Time{})

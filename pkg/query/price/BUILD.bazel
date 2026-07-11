@@ -9,7 +9,7 @@ go_library(
     importpath = "github.com/yugui/go-beancount/pkg/query/price",
     visibility = ["//visibility:public"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/query/directives",
         "@com_github_cockroachdb_apd_v3//:apd",
     ],
@@ -20,7 +20,7 @@ go_test(
     srcs = ["price_test.go"],
     deps = [
         ":price",
-        "//pkg/ast",
+        "//pkg/core/ast",
         "@com_github_cockroachdb_apd_v3//:apd",
     ],
 )

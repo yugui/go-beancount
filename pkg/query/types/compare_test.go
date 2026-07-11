@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yugui/go-beancount/pkg/inventory"
+	"github.com/yugui/go-beancount/pkg/ledger/inventory"
 	"github.com/yugui/go-beancount/pkg/query/types"
 )
 

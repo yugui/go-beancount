@@ -8,7 +8,7 @@ go_library(
     visibility = ["//visibility:private"],
     deps = [
         "//internal/atomicfile",
-        "//pkg/format",
+        "//pkg/core/format",
     ],
 )
 

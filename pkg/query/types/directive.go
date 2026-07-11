@@ -8,7 +8,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 )
 
 // DirectiveTypeName returns the lowercase BQL type name of a directive

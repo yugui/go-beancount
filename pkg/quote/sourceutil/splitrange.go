@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/yugui/go-beancount/pkg/ast"
-	"github.com/yugui/go-beancount/pkg/quote/api"
+	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/quote/source"
 )
 
 // SplitRange caps per-call day count to relieve a RangeSource
@@ -17,9 +17,9 @@ import (
 // more than perCall days are split into sequential per-bucket calls.
 // Use this when your source cannot natively handle arbitrarily long
 // ranges (the Phase 7 obligation on RangeSource implementers; see
-// pkg/quote/api).
+// pkg/quote/source).
 //
-// The returned source satisfies api.RangeSource (matching s).
+// The returned source satisfies source.RangeSource (matching s).
 // Buckets are issued sequentially within a single QuoteRange call;
 // callers wanting parallel buckets can stack SplitBatch underneath,
 // or stack SplitBatch around the RangeSource if they want simple
@@ -36,18 +36,18 @@ import (
 // bucket. Context cancellation observed via ctx.Err() between
 // buckets is the only condition under which QuoteRange itself
 // returns a non-nil top-level error.
-func SplitRange(s api.RangeSource, perCall int) api.RangeSource {
+func SplitRange(s source.RangeSource, perCall int) source.RangeSource {
 	return &splitRangeSource{rng: s, perCall: perCall}
 }
 
 type splitRangeSource struct {
-	rng     api.RangeSource
+	rng     source.RangeSource
 	perCall int
 }
 
 func (s *splitRangeSource) Name() string { return s.rng.Name() }
 
-func (s *splitRangeSource) QuoteRange(ctx context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (s *splitRangeSource) QuoteRange(ctx context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	if s.perCall <= 0 {
 		return s.rng.QuoteRange(ctx, q, start, end)
 	}

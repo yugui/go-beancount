@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/yugui/go-beancount/internal/atomicfile"
+	"github.com/yugui/go-beancount/pkg/core/syntax"
 	"github.com/yugui/go-beancount/pkg/distribute/route"
-	"github.com/yugui/go-beancount/pkg/syntax"
 )
 
 // existingDirective records a dated directive in the destination file

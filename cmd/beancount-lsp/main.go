@@ -33,8 +33,8 @@ import (
 	"github.com/yugui/go-beancount/pkg/ext/goplug/goplugflag"
 
 	// register the bundled std/sprout postproc plugins
-	_ "github.com/yugui/go-beancount/pkg/ext/postproc/sprout"
-	_ "github.com/yugui/go-beancount/pkg/ext/postproc/std"
+	_ "github.com/yugui/go-beancount/pkg/ledger/postproc/sprout"
+	_ "github.com/yugui/go-beancount/pkg/ledger/postproc/std"
 )
 
 func main() {

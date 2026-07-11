@@ -1,7 +1,7 @@
 // Package std registers the lean BQL built-in function library into the
 // global [github.com/yugui/go-beancount/pkg/query/env] registry.
 //
-// Unlike pkg/ext/postproc/std, which is a content-free umbrella over
+// Unlike pkg/ledger/postproc/std, which is a content-free umbrella over
 // self-contained subpackages, this is a single package whose category
 // files (date, str, account, value, getitem, aggregate) each register
 // their overloads from an init function. A consumer activates the whole
@@ -38,7 +38,7 @@
 //
 // # Aggregator contract
 //
-// Each aggregator implements the mergeable [api.Accumulator] law
+// Each aggregator implements the mergeable [env.Accumulator] law
 // (Add-then-Merge ≡ Add-all), so the deferred parallel executor can fold
 // partitions with no rework. count and min/max/first/last are registered
 // once per applicable value type using a single type-generic accumulator;

@@ -6,12 +6,12 @@ go_library(
     importpath = "github.com/yugui/go-beancount/cmd/beanfile",
     visibility = ["//visibility:private"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
+        "//pkg/core/printer",
         "//pkg/distribute/dedup",
         "//pkg/distribute/merge",
         "//pkg/distribute/route",
         "//pkg/distribute/route/routeconfig",
-        "//pkg/printer",
     ],
 )
 

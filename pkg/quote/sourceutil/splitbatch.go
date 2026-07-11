@@ -5,8 +5,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/yugui/go-beancount/pkg/ast"
-	"github.com/yugui/go-beancount/pkg/quote/api"
+	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/quote/source"
 )
 
 // SplitBatch caps per-call query count to relieve a Source author
@@ -16,7 +16,7 @@ import (
 // than n queries is split into batches of at most n and dispatched
 // in parallel goroutines. Use this when your source cannot natively
 // handle arbitrarily large batches (the Phase 7 obligation on every
-// Source implementer; see pkg/quote/api for details).
+// Source implementer; see pkg/quote/source for details).
 //
 // The returned source preserves whichever sub-interfaces the input
 // s declares (LatestSource / AtSource / RangeSource): SplitBatch
@@ -59,18 +59,18 @@ import (
 // QuoteAt and the (start, end) interval on QuoteRange are passed
 // through to every sub-batch unchanged; use SplitRange to cap
 // per-call day count for RangeSource.
-func SplitBatch(s api.Source, n int) api.Source {
+func SplitBatch(s source.Source, n int) source.Source {
 	if n <= 0 {
 		n = 1
 	}
 	w := &splitBatchSource{base: s, n: n}
-	if l, ok := s.(api.LatestSource); ok {
+	if l, ok := s.(source.LatestSource); ok {
 		w.latest = l
 	}
-	if a, ok := s.(api.AtSource); ok {
+	if a, ok := s.(source.AtSource); ok {
 		w.at = a
 	}
-	if r, ok := s.(api.RangeSource); ok {
+	if r, ok := s.(source.RangeSource); ok {
 		w.rng = r
 	}
 	return w.asSource()
@@ -81,11 +81,11 @@ func SplitBatch(s api.Source, n int) api.Source {
 // the same set, so callers can recover the original interface set
 // with a type assertion.
 type splitBatchSource struct {
-	base   api.Source
+	base   source.Source
 	n      int
-	latest api.LatestSource
-	at     api.AtSource
-	rng    api.RangeSource
+	latest source.LatestSource
+	at     source.AtSource
+	rng    source.RangeSource
 }
 
 func (s *splitBatchSource) Name() string { return s.base.Name() }
@@ -152,19 +152,19 @@ func (s *splitBatchSource) runChunks(ctx context.Context, length int, fn func(lo
 	return prices, diags, nil
 }
 
-func (s *splitBatchSource) doLatest(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+func (s *splitBatchSource) doLatest(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.runChunks(ctx, len(q), func(lo, hi int) ([]ast.Price, []ast.Diagnostic, error) {
 		return s.latest.QuoteLatest(ctx, q[lo:hi])
 	})
 }
 
-func (s *splitBatchSource) doAt(ctx context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (s *splitBatchSource) doAt(ctx context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.runChunks(ctx, len(q), func(lo, hi int) ([]ast.Price, []ast.Diagnostic, error) {
 		return s.at.QuoteAt(ctx, q[lo:hi], at)
 	})
 }
 
-func (s *splitBatchSource) doRange(ctx context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (s *splitBatchSource) doRange(ctx context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.runChunks(ctx, len(q), func(lo, hi int) ([]ast.Price, []ast.Diagnostic, error) {
 		return s.rng.QuoteRange(ctx, q[lo:hi], start, end)
 	})
@@ -172,7 +172,7 @@ func (s *splitBatchSource) doRange(ctx context.Context, q []api.SourceQuery, sta
 
 // asSource returns s typed against whichever sub-interface
 // combination the wrapped source satisfies.
-func (s *splitBatchSource) asSource() api.Source {
+func (s *splitBatchSource) asSource() source.Source {
 	hasL := s.latest != nil
 	hasA := s.at != nil
 	hasR := s.rng != nil
@@ -203,57 +203,57 @@ type splitBatchBaseOnly struct{ *splitBatchSource }
 
 type splitBatchLatestOnly struct{ *splitBatchSource }
 
-func (s splitBatchLatestOnly) QuoteLatest(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+func (s splitBatchLatestOnly) QuoteLatest(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.splitBatchSource.doLatest(ctx, q)
 }
 
 type splitBatchAtOnly struct{ *splitBatchSource }
 
-func (s splitBatchAtOnly) QuoteAt(ctx context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (s splitBatchAtOnly) QuoteAt(ctx context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.splitBatchSource.doAt(ctx, q, at)
 }
 
 type splitBatchRangeOnly struct{ *splitBatchSource }
 
-func (s splitBatchRangeOnly) QuoteRange(ctx context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (s splitBatchRangeOnly) QuoteRange(ctx context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.splitBatchSource.doRange(ctx, q, start, end)
 }
 
 type splitBatchLatestAt struct{ *splitBatchSource }
 
-func (s splitBatchLatestAt) QuoteLatest(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+func (s splitBatchLatestAt) QuoteLatest(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.splitBatchSource.doLatest(ctx, q)
 }
-func (s splitBatchLatestAt) QuoteAt(ctx context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (s splitBatchLatestAt) QuoteAt(ctx context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.splitBatchSource.doAt(ctx, q, at)
 }
 
 type splitBatchLatestRange struct{ *splitBatchSource }
 
-func (s splitBatchLatestRange) QuoteLatest(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+func (s splitBatchLatestRange) QuoteLatest(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.splitBatchSource.doLatest(ctx, q)
 }
-func (s splitBatchLatestRange) QuoteRange(ctx context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (s splitBatchLatestRange) QuoteRange(ctx context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.splitBatchSource.doRange(ctx, q, start, end)
 }
 
 type splitBatchAtRange struct{ *splitBatchSource }
 
-func (s splitBatchAtRange) QuoteAt(ctx context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (s splitBatchAtRange) QuoteAt(ctx context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.splitBatchSource.doAt(ctx, q, at)
 }
-func (s splitBatchAtRange) QuoteRange(ctx context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (s splitBatchAtRange) QuoteRange(ctx context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.splitBatchSource.doRange(ctx, q, start, end)
 }
 
 type splitBatchLatestAtRange struct{ *splitBatchSource }
 
-func (s splitBatchLatestAtRange) QuoteLatest(ctx context.Context, q []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+func (s splitBatchLatestAtRange) QuoteLatest(ctx context.Context, q []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.splitBatchSource.doLatest(ctx, q)
 }
-func (s splitBatchLatestAtRange) QuoteAt(ctx context.Context, q []api.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (s splitBatchLatestAtRange) QuoteAt(ctx context.Context, q []source.SourceQuery, at time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.splitBatchSource.doAt(ctx, q, at)
 }
-func (s splitBatchLatestAtRange) QuoteRange(ctx context.Context, q []api.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+func (s splitBatchLatestAtRange) QuoteRange(ctx context.Context, q []source.SourceQuery, start, end time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 	return s.splitBatchSource.doRange(ctx, q, start, end)
 }

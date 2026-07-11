@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yugui/go-beancount/pkg/ast"
-	"github.com/yugui/go-beancount/pkg/quote/api"
+	"github.com/yugui/go-beancount/pkg/core/ast"
+	"github.com/yugui/go-beancount/pkg/quote/source"
 )
 
 func TestConcurrencyCapsInFlight(t *testing.T) {
@@ -21,7 +21,7 @@ func TestConcurrencyCapsInFlight(t *testing.T) {
 
 	at := &fakeAt{
 		name: "x",
-		handle: func(_ context.Context, _ []api.SourceQuery, _ time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handle: func(_ context.Context, _ []source.SourceQuery, _ time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			cur := atomic.AddInt64(&inFlight, 1)
 			for {
 				m := atomic.LoadInt64(&maxInFlight)
@@ -36,7 +36,7 @@ func TestConcurrencyCapsInFlight(t *testing.T) {
 		},
 	}
 	src := Concurrency(at, limit)
-	asAt, ok := src.(api.AtSource)
+	asAt, ok := src.(source.AtSource)
 	if !ok {
 		t.Fatalf("Concurrency(AtSource) result is not an AtSource")
 	}
@@ -87,21 +87,21 @@ func TestConcurrencyCapsInFlight(t *testing.T) {
 func TestConcurrencyPreservesSubInterfaces(t *testing.T) {
 	src := &fakeLatestAt{
 		name: "x",
-		handleAt: func(context.Context, []api.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handleAt: func(context.Context, []source.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			return nil, nil, nil
 		},
-		handleLatest: func(context.Context, []api.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
+		handleLatest: func(context.Context, []source.SourceQuery) ([]ast.Price, []ast.Diagnostic, error) {
 			return nil, nil, nil
 		},
 	}
 	wrapped := Concurrency(src, 2)
-	if _, ok := wrapped.(api.LatestSource); !ok {
+	if _, ok := wrapped.(source.LatestSource); !ok {
 		t.Errorf("Concurrency lost LatestSource sub-interface")
 	}
-	if _, ok := wrapped.(api.AtSource); !ok {
+	if _, ok := wrapped.(source.AtSource); !ok {
 		t.Errorf("Concurrency lost AtSource sub-interface")
 	}
-	if _, ok := wrapped.(api.RangeSource); ok {
+	if _, ok := wrapped.(source.RangeSource); ok {
 		t.Errorf("Concurrency unexpectedly added RangeSource sub-interface")
 	}
 }
@@ -109,11 +109,11 @@ func TestConcurrencyPreservesSubInterfaces(t *testing.T) {
 func TestConcurrencyHonoursContextCancellation(t *testing.T) {
 	at := &fakeAt{
 		name: "x",
-		handle: func(context.Context, []api.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+		handle: func(context.Context, []source.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 			return nil, nil, nil
 		},
 	}
-	src := Concurrency(at, 1).(api.AtSource)
+	src := Concurrency(at, 1).(source.AtSource)
 
 	// Saturate the semaphore. The saturating goroutine signals that it
 	// is inside the wrapped source (and therefore holds the only slot)
@@ -121,7 +121,7 @@ func TestConcurrencyHonoursContextCancellation(t *testing.T) {
 	// sleeping.
 	hold := make(chan struct{})
 	inside := make(chan struct{})
-	at.handle = func(context.Context, []api.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
+	at.handle = func(context.Context, []source.SourceQuery, time.Time) ([]ast.Price, []ast.Diagnostic, error) {
 		close(inside)
 		<-hold
 		return nil, nil, nil

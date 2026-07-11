@@ -64,7 +64,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 	"github.com/yugui/go-beancount/pkg/distribute/comment"
 )
 

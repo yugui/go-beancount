@@ -10,7 +10,7 @@ go_library(
     importpath = "github.com/yugui/go-beancount/pkg/query",
     visibility = ["//visibility:public"],
     deps = [
-        "//pkg/ast",
+        "//pkg/core/ast",
         "//pkg/query/exec",
         "//pkg/query/parser",
         "//pkg/query/types",
@@ -29,9 +29,8 @@ go_test(
     ],
     deps = [
         ":query",
-        "//pkg/ast",
-        "//pkg/inventory",
-        "//pkg/query/api",
+        "//pkg/core/ast",
+        "//pkg/ledger/inventory",
         "//pkg/query/env",
         "//pkg/query/types",
         "@com_github_cockroachdb_apd_v3//:apd",

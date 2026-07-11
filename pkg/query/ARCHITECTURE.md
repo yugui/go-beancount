@@ -12,7 +12,7 @@ deferred item lands or an invariant moves.
 
 The engine runs a BQL `SELECT` over an already-loaded, validated, booked,
 pad-resolved `*ast.Ledger`. It never re-runs load/book/validate — that is
-`pkg/loader`'s job. Full BQL compatibility is the long-term goal; the first
+`pkg/ledger/loader`'s job. Full BQL compatibility is the long-term goal; the first
 deliverable is a useful **lean subset** built on abstractions (a typed `Value`,
 `Table`/`Column`, a polymorphic function registry) so the deferred features and
 the remaining beanquery tables slot in mechanically, without reworking the core.
@@ -45,8 +45,7 @@ See §7 (deferred, with hints) and §8 (excluded).
 |---|---|
 | `pkg/query/types` | Sealed `Value` interface, `Type` enum, NULL model, total-order `Compare`, `Set`/`Dict` containers. |
 | `pkg/query/price` | Immutable, lazily-built price `Map` (nearest-on-or-before, one-hop inverse) + `QueryContext` (the query-wide read-only bundle injected into scalars). Leaf; imports `ast`+`apd`. |
-| `pkg/query/api` | Thin function descriptor: `Function`, `Flavor`, `Scalar` (takes the `price.QueryContext`), `Pure`, `Accumulator`, `NewAccumulator`. Depends only on `types` and `price` (both leaf; neither is `env`). |
-| `pkg/query/env` | Global registry (`Register`, panic-on-conflict) + compile-time overload `Resolve`. |
+| `pkg/query/env` | Function descriptors (`Function`, `Flavor`, `Scalar` (takes the `price.QueryContext`), `Pure`, `Accumulator`, `NewAccumulator`) plus the global registry (`Register`, panic-on-conflict) and compile-time overload `Resolve`, in one package. Depends only on `types` and `price` (both leaf). |
 | `pkg/query/env/std` | Built-in function library; self-registers in `init()`; activated by a blank import. |
 | `pkg/query/parser` | Hand-written scanner + recursive-descent parser → untyped `*Select` AST. No CST/trivia. |
 | `pkg/query/table` | Virtual tables (`Postings`, `Entries`) = typed `Column`s + lazy re-runnable `Rows`. |
@@ -54,10 +53,11 @@ See §7 (deferred, with hints) and §8 (excluded).
 | `pkg/query` (facade) | `Compile`/`Run`/`Query`, `Result`/`Column`. Thin glue. |
 | `cmd/beanquery` | CLI: loader → query → aligned table. Glue only. |
 
-The `api`-vs-`env` split mirrors `pkg/ext/postproc/api`-vs-`postproc` exactly,
-so the `std` library and out-of-tree `goplug` plugins register against the thin
-`api` + `env` surface with no rework — the same `pkg/ext/goplug` loader serves
-both post-processors and query functions (§7.4, shipped).
+`env` owns both the function descriptor types and the registry in a single
+package, so the `std` library and out-of-tree `goplug` plugins register
+against one surface with no rework — the same `pkg/ext/goplug` loader feeds
+`pkg/query/env.Register` alongside `pkg/ledger/postproc.Register` (§7.4,
+shipped).
 
 ## 3. Canonical reference — why the boundary is where it is
 
@@ -92,9 +92,9 @@ shaped this design and justify what was deferred:
    query-wide, **init-time, immutable** context (price map, open/close maps,
    options) once — *not* a per-row entry handle. → We expose `meta` as a Dict
    column, make `meta('k')` compiler sugar for `getitem`, and inject that
-   immutable context into every `api.Scalar` as a `price.QueryContext`; the
+   immutable context into every `env.Scalar` as a `price.QueryContext`; the
    price/valuation functions (§7.2) read it, and context-free scalars ignore it
-   via `api.Pure`. Because the context is built once and shared read-only,
+   via `env.Pure`. Because the context is built once and shared read-only,
    per-row evaluation stays pure and therefore concurrency-safe.
 
 ## 4. Cross-cutting invariants (and where enforced)
@@ -110,22 +110,24 @@ column is where to look before touching it.
    (`table.Column.Type`); `exec` types expressions bottom-up; `env.Resolve`
    binds one overload (exact > fewest-widenings; widening set = `Int→Decimal`).
    No per-row resolution.
-3. **Two flavors: scalar + aggregator** (`api.Flavor`), matching the two
+3. **Two flavors: scalar + aggregator** (`env.Flavor`), matching the two
    genuine execution modes (per-row vs per-group). Whether a scalar reads the
    query-wide context is an *orthogonal* property, not a flavor: every
-   `api.Scalar` receives a `*price.QueryContext`, and a context-free function
-   is adapted with `api.Pure` (which ignores it). The price/valuation functions
-   (§7.2) consult it; everything else uses `Pure`. Enforced in `api/function.go`
+   `env.Scalar` receives a `*price.QueryContext`, and a context-free function
+   is adapted with `env.Pure` (which ignores it). The price/valuation functions
+   (§7.2) consult it; everything else uses `Pure`. Enforced in `env/function.go`
    and `env/registry.go`.
 4. **Mergeable aggregator contract** `Add`/`Merge`/`Result` with the law
-   "Add-then-Merge ≡ Add-all" (`api.Accumulator`). The lean executor uses one
+   "Add-then-Merge ≡ Add-all" (`env.Accumulator`). The lean executor uses one
    accumulator per group and **never calls `Merge`** (verified: no `.Merge(`
    call in `exec`). The law is what makes the deferred parallel executor (§7.3)
    additive; it is tested directly in `env/std/aggregate_internal_test.go`
    because no query-level path exercises it yet.
-5. **Registry split mirrors `pkg/ext/postproc`.** `api` is types-only; `env`
-   holds the map + `Register` + `Resolve`. `std`/`goplug` import both, exactly
-   as postproc plugins import `api` + `postproc`.
+5. **Single-package descriptor + registry.** `env` holds the function
+   descriptor types (`Function`, `Flavor`, `Scalar`, `Accumulator`) and the
+   registry (`Register`/`Resolve`) together, so a plugin author or `std`
+   imports exactly one package — analogous to `pkg/ledger/postproc`, which
+   merged its own descriptor and registry the same way.
 6. **Read-only concurrency (tested).** `table` accessors are pure over an
    immutable row handle; `Table.Rows` returns a fresh iterator each call;
    `Compiled` is immutable and `Run` allocates all per-execution state locally.
@@ -140,9 +142,8 @@ column is where to look before touching it.
 8. **Hand-written recursive-descent parser, no CST/trivia; typed plan over a
    lazy `Table`/`RowSource`.** Buffering happens only at GROUP BY / ORDER BY /
    DISTINCT (`exec/run.go`).
-9. **Subpackage layout** as in §2; keep `api` thin and free of `env`. `api`
-   depends on `types` and `price` (both leaf packages, neither is `env`), so
-   the "free of env" guarantee for plugins/`std` is unchanged.
+9. **Subpackage layout** as in §2; `env` depends only on `types` and `price`
+   (both leaf packages), so the plugin/`std` import surface stays minimal.
 
 ## 5. Pipeline
 
@@ -381,9 +382,9 @@ Resolved boundary-day conventions (matches beanquery `summarize`):
 Shipped. The original `PassContextFlavor` reservation was **superseded**: the
 flavor axis is for the two real execution modes (scalar/aggregator), and
 context-dependence is orthogonal to it. So instead of a third flavor, the
-single `api.Scalar` signature now receives the context —
+single `env.Scalar` signature now receives the context —
 `func(ctx *price.QueryContext, args []types.Value) (types.Value, error)` — and
-context-free functions are adapted with `api.Pure` (the registrant's
+context-free functions are adapted with `env.Pure` (the registrant's
 responsibility). This removes the compiler's context branch and the registry's
 PassContext rejection; the executor calls every scalar one way.
 
@@ -409,7 +410,7 @@ PassContext rejection; the executor calls every scalar one way.
 ### 7.2.1 Directive-context functions — shipped
 `open_date`, `close_date`, `open_meta`, `currency_meta`/`commodity_meta`,
 `account_sortkey`, `has_account`, `possign` — the second consumer of the
-`price.QueryContext` seam. All register as context-reading `api.Scalar` in
+`price.QueryContext` seam. All register as context-reading `env.Scalar` in
 `env/std/context.go` (same shape as the price functions; no new flavor).
 
 - **Infrastructure** (`pkg/query/directives`): `Index` is an immutable,
@@ -429,7 +430,7 @@ PassContext rejection; the executor calls every scalar one way.
 ### 7.3 Intra-query parallel executor
 - **Seam**: the input-row scan in `exec/run.go` (documented there). Partition
   the scan → per-shard filter/project, or per-group accumulators per shard →
-  merge: aggregate partials via `api.Accumulator.Merge` (the law makes this
+  merge: aggregate partials via `env.Accumulator.Merge` (the law makes this
   exact), scalar outputs by stable concat → then DISTINCT/ORDER BY/LIMIT run on
   the merged rows unchanged.
 - The mergeable contract (Decision 4) is already implemented and tested, so this
@@ -443,11 +444,12 @@ was superseded once it was clear that loader is registry-agnostic: `goplug.Load`
 only verifies the `Manifest` and invokes `InitPlugin func() error`; *what* the
 plugin registers is its own concern. A query-function plugin therefore exports
 the same `Manifest` + `InitPlugin` and, inside `InitPlugin`, calls
-`pkg/query/env.Register` with `api.Function` descriptors. Because `api` depends
-only on `types`+`price` (both leaf), the plugin compiles against `api` + `env`
+`pkg/query/env.Register` with `env.Function` descriptors. Because `env` depends
+only on `types`+`price` (both leaf), the plugin compiles against `env` alone
 with no executor/runner dependency. A plugin may register query functions,
-post-processors, or both from one `InitPlugin`. The dual-registration
-convention (upstream name + Go import path) carries over.
+post-processors (via `pkg/ledger/postproc.Register`), or both from one
+`InitPlugin`. The dual-registration convention (upstream name + Go import
+path) carries over.
 
 - **CLI wiring** (`cmd/beanquery`): mirrors `cmd/beancheck`. `goplugflag.Var`
   registers the repeatable `-plugin` flag (seeded from `BEANCOUNT_PLUGINS`),

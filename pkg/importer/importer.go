@@ -10,11 +10,11 @@ import (
 	"io"
 	"iter"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 )
 
 // Diagnostic codes emitted by this package. They are defined here (not in
-// pkg/ast) because they are framework-specific. The Code field of
+// pkg/core/ast) because they are framework-specific. The Code field of
 // [ast.Diagnostic] is a free-form string; these constants give callers a
 // stable handle to match against.
 const (

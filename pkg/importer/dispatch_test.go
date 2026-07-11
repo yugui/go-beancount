@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/yugui/go-beancount/pkg/ast"
+	"github.com/yugui/go-beancount/pkg/core/ast"
 )
 
 // fakeRegistry implements Registry without touching the global state.
