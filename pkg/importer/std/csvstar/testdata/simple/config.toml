@@ -1,0 +1,15 @@
+kind = "csv-star"
+name = "simple"
+program = '''
+date = parse_date(column("Date"), "2006-01-02")
+amt = parse_amount(column("Amount"))
+
+emit_transaction(
+    date = date,
+    amount = amt,
+    currency = "USD",
+    account = "Assets:Checking",
+    payee = column("Payee"),
+    narration = column("Description"),
+)
+'''

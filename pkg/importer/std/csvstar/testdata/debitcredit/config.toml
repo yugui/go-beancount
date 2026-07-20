@@ -1,0 +1,16 @@
+kind = "csv-star"
+name = "debitcredit"
+program = '''
+date = parse_date(column("Date"), "2006-01-02")
+debit = parse_amount(column("Debit"))
+credit = parse_amount(column("Credit"))
+amt = add_amounts(negate(debit), credit)
+
+emit_transaction(
+    date = date,
+    amount = amt,
+    currency = "USD",
+    account = "Assets:Checking",
+    narration = column("Description"),
+)
+'''

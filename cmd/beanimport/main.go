@@ -22,6 +22,7 @@ import (
 	_ "github.com/yugui/go-beancount/pkg/importer/hook/std/predict"
 	_ "github.com/yugui/go-beancount/pkg/importer/std/csvimp"
 	_ "github.com/yugui/go-beancount/pkg/importer/std/csvsexp"
+	_ "github.com/yugui/go-beancount/pkg/importer/std/csvstar"
 )
 
 // commaSlice accumulates repeated flag occurrences and splits each value

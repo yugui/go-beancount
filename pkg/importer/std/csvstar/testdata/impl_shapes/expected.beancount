@@ -1,0 +1,13 @@
+2024-09-01 * "plain"
+  csvstar-rowhash: "0149671920cc8765"
+  Assets:Checking                         -20.00 USD
+  Expenses:Misc                            20.00 USD
+2024-09-02 * "trade FOO-BAR"
+  csvstar-rowhash: "ee0ecd44c851942b"
+  Assets:Trading:FOO-BAR                   3 FOO-BAR {10.00 USD}
+  Assets:Trading:Cash                     -30.00 USD
+  Income:Trading:PnL
+  Assets:Trading:Settlement
+2024-09-03 * "other"
+  csvstar-rowhash: "75c45b01dade9a7c"
+  Assets:Checking                          -5.00 USD

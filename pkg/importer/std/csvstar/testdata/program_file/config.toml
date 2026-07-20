@@ -1,0 +1,3 @@
+kind = "csv-star"
+name = "program_file"
+program_file = "testdata/program_file/main.star"

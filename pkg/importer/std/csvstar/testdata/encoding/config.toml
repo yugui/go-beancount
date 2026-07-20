@@ -1,0 +1,16 @@
+kind = "csv-star"
+name = "encoding"
+program = '''
+options(encoding = "Shift_JIS")
+
+date = parse_date(column("Date"), "2006-01-02")
+amt = parse_amount(column("Amount"))
+
+emit_transaction(
+    date = date,
+    amount = amt,
+    currency = "USD",
+    account = "Assets:Checking",
+    narration = column("Description"),
+)
+'''

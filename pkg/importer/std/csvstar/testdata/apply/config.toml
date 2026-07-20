@@ -1,0 +1,21 @@
+kind = "csv-star"
+name = "apply"
+program = '''
+def classify(content):
+    table = {"ACME CORP": "Expenses:Shopping", "CITY POWER": "Expenses:Utilities"}
+    return table.get(content, "Expenses:Misc")
+
+date = parse_date(column("Date"), "2006-01-02")
+amt = parse_amount(column("Amount"))
+content = column("Content")
+counter = apply(classify, content)
+
+emit_transaction(
+    date = date,
+    amount = amt,
+    currency = "USD",
+    account = "Assets:Checking",
+    counter = counter,
+    narration = content,
+)
+'''

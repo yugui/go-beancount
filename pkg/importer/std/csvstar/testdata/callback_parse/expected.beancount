@@ -1,0 +1,10 @@
+2025-04-01 * "plain"
+  csvstar-rowhash: "bd26f129b5b5dfce"
+  Assets:Checking                          10.00 USD
+2025-04-02 * "trade"
+  csvstar-rowhash: "0a5f0adc67860584"
+  Assets:Trading:FOOBAR                     3 FOOBAR {10.00 USD}
+  Assets:Trading:Cash
+2025-04-03 * "note: misc note"
+  csvstar-rowhash: "8326fa5c002e4563"
+  Assets:Checking

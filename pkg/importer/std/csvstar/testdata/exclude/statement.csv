@@ -1,0 +1,5 @@
+Date,Type,Description,Amount
+2024-05-01,DEBIT,Widget purchase,-10.00
+2024-05-02,TOTAL,Should be excluded,999.00
+2024-05-03,DEBIT,NOTE: also excluded,-5.00
+2024-05-04,DEBIT,Book purchase,-8.00

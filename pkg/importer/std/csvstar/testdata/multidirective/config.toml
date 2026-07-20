@@ -1,0 +1,19 @@
+kind = "csv-star"
+name = "multidirective"
+program = '''
+date = parse_date(column("Date"), "2006-01-02")
+kind = column("Kind")
+amt = amount(parse_amount(column("Amount")), currency = "USD")
+balance_amt = amount(parse_amount(column("Balance")), currency = "USD")
+
+def build(ctx, date, kind, amt, balance_amt):
+    if kind == "SKIP":
+        return None
+    t = txn(date = date, narration = "entry", postings = [posting("Assets:Checking", amount = amt)])
+    if kind == "BOTH":
+        b = bal(date = date, account = "Assets:Checking", amount = balance_amt)
+        return [t, b]
+    return t
+
+emit(implementation = build, date = date, kind = kind, amt = amt, balance_amt = balance_amt)
+'''

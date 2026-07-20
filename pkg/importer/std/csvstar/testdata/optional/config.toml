@@ -1,0 +1,33 @@
+kind = "csv-star"
+name = "optional"
+program = '''
+date = parse_date(column("Date"), "2006-01-02")
+amt = amount(parse_amount(column("Amount")), currency = "USD")
+detail = column("Detail")
+
+def parse_ref(detail):
+    m = split(detail, "ref (?P<num>.+)")
+    if not m:
+        return None
+    return amount(parse_amount(m["num"]), currency = "USD")
+
+ref_amt = optional(apply(parse_ref, detail, kind = "amount"))
+
+def build(ctx, date, amt, ref_amt):
+    if ref_amt != None:
+        return txn(
+            date = date,
+            narration = "with ref",
+            postings = [
+                posting("Assets:Checking", amount = amt),
+                posting("Assets:Ref", amount = ref_amt),
+            ],
+        )
+    return txn(
+        date = date,
+        narration = "fallback",
+        postings = [posting("Assets:Checking", amount = amt)],
+    )
+
+emit(implementation = build, date = date, amt = amt, ref_amt = ref_amt)
+'''

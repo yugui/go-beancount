@@ -1,0 +1,8 @@
+2024-11-01 * "with ref"
+  Assets:Checking                         -12.34 USD
+  Assets:Ref                               12.34 USD
+2024-11-02 * "fallback"
+  Assets:Checking                         -56.78 USD
+2024-11-03 * "with ref"
+  Assets:Checking                         -99.00 USD
+  Assets:Ref                               99.00 USD

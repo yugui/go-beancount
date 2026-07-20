@@ -1,0 +1,3 @@
+kind = "csv-star"
+name = "load_cycle"
+program_file = "testdata/load_cycle/a.star"

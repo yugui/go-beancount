@@ -1,0 +1,8 @@
+2025-05-01 * "fx"
+  Assets:Checking                          12.34 USD
+  Expenses:FX                               1851 JPY
+  Assets:AbsCheck                           1851 JPY
+2025-05-02 * "fx"
+  Assets:Checking                         -12.34 USD
+  Expenses:FX                              -1851 JPY
+  Assets:AbsCheck                           1851 JPY
