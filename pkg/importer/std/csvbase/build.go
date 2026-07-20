@@ -492,12 +492,3 @@ func EmitDirectives(ks ...Key[ast.Directive]) EmitFunc {
 		return dirs, nil, nil
 	}
 }
-
-// NilDirective returns a key whose value is always a nil directive — the neutral
-// element for conditional emission. Selected by an If branch, it makes that
-// branch contribute no directive (a skip) without a diagnostic.
-func NilDirective(b *Builder) Key[ast.Directive] {
-	return AddStep(b, func(*MappingState) (ast.Directive, *ast.Diagnostic, error) {
-		return nil, nil, nil
-	})
-}

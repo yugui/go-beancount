@@ -1,0 +1,15 @@
+kind = "csv-star"
+name = "currencysuffix"
+program = '''
+date = parse_date(column("Date"), "2006-01-02")
+amt = parse_amount(column("Amount"), split_currency = True)
+cur = coalesce(currency_hint(amt), "USD")
+
+emit_transaction(
+    date = date,
+    amount = amt,
+    currency = cur,
+    account = "Assets:Checking",
+    narration = column("Description"),
+)
+'''

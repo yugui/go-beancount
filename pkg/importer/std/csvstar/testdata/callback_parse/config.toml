@@ -1,0 +1,40 @@
+kind = "csv-star"
+name = "callback_parse"
+program = '''
+date = parse_date(column("Date"), "2006-01-02")
+kind = column("Kind")
+detail = column("Detail")
+
+def build(ctx, date, kind, detail):
+    if kind == "PLAIN":
+        m = split(detail, "(?P<num>[0-9.]+) (?P<cur>[A-Z]+)")
+        amt = amount(parse_amount(m["num"]), currency = m["cur"])
+        return txn(
+            date = date,
+            narration = "plain",
+            postings = [posting("Assets:Checking", amount = amt)],
+            meta = {"csvstar-rowhash": ctx.rowhash},
+        )
+    elif kind == "TRADE":
+        m = split(detail, "qty=(?P<qty>[0-9.]+);per=(?P<per>[0-9.]+);cur=(?P<cur>[A-Z]+)")
+        qty_amt = amount(parse_amount(m["qty"]), currency = m["cur"])
+        cost_val = cost(per_unit = parse_amount(m["per"]), currency = "USD")
+        return txn(
+            date = date,
+            narration = "trade",
+            postings = [
+                posting("Assets:Trading:" + m["cur"], amount = qty_amt, cost = cost_val),
+                posting("Assets:Trading:Cash"),
+            ],
+            meta = {"csvstar-rowhash": ctx.rowhash},
+        )
+    else:
+        return txn(
+            date = date,
+            narration = "note: " + ctx.row["Detail"],
+            postings = [posting("Assets:Checking")],
+            meta = {"csvstar-rowhash": ctx.rowhash},
+        )
+
+emit(implementation = build, date = date, kind = kind, detail = detail)
+'''

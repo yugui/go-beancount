@@ -1,0 +1,4 @@
+Date,Kind,Detail
+2025-04-01,PLAIN,10.00 USD
+2025-04-02,TRADE,qty=3;per=10.00;cur=FOOBAR
+2025-04-03,OTHER,misc note

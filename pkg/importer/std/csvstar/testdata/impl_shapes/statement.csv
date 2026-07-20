@@ -1,0 +1,4 @@
+Date,Kind,Amount,Symbol,Qty,PricePerUnit,CashTotal
+2024-09-01,PLAIN,-20.00,,,,
+2024-09-02,TRADE,,FOO-BAR,3,10.00,30.00
+2024-09-03,OTHER,-5.00,,,,

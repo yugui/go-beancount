@@ -1,0 +1,21 @@
+kind = "csv-star"
+name = "exclude"
+program = '''
+options(
+    exclude = [
+        exclude(match = "^TOTAL$", col = "Type"),
+        exclude(match = "^NOTE:"),
+    ],
+)
+
+date = parse_date(column("Date"), "2006-01-02")
+amt = parse_amount(column("Amount"))
+
+emit_transaction(
+    date = date,
+    amount = amt,
+    currency = "USD",
+    account = "Assets:Checking",
+    narration = column("Description"),
+)
+'''

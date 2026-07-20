@@ -643,8 +643,16 @@ func TestAsDirective_NilLiftsToNil(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// EmitDirectives (variadic terminal) and NilDirective
+// EmitDirectives (variadic terminal)
 // ---------------------------------------------------------------------------
+
+// nilDirectiveKey returns a key whose value is always a nil directive, for
+// exercising EmitDirectives' nil-slot-skipped behavior.
+func nilDirectiveKey(b *csvbase.Builder) csvbase.Key[ast.Directive] {
+	return csvbase.AddStep(b, func(*csvbase.MappingState) (ast.Directive, *ast.Diagnostic, error) {
+		return nil, nil, nil
+	})
+}
 
 func runDirs(t *testing.T, b *csvbase.Builder, ks ...csvbase.Key[ast.Directive]) ([]ast.Directive, []ast.Diagnostic) {
 	t.Helper()
@@ -687,7 +695,7 @@ func TestEmitDirectives_EmitsInOrder(t *testing.T) {
 func TestEmitDirectives_NilSlotSkipped(t *testing.T) {
 	b := csvbase.NewBuilder()
 	tx := txnDir(t, b)
-	dirs, diags := runDirs(t, b, csvbase.NilDirective(b), tx, csvbase.NilDirective(b))
+	dirs, diags := runDirs(t, b, nilDirectiveKey(b), tx, nilDirectiveKey(b))
 	if len(diags) != 0 {
 		t.Fatalf("unexpected diags: %v", diags)
 	}
@@ -730,14 +738,6 @@ func TestEmitDirectives_PanicOnZeroKey(t *testing.T) {
 	b := csvbase.NewBuilder()
 	var zero csvbase.Key[ast.Directive]
 	csvbase.EmitDirectives(txnDir(t, b), zero)
-}
-
-func TestNilDirective_Skips(t *testing.T) {
-	b := csvbase.NewBuilder()
-	dirs, diags := runDir(t, b, csvbase.NilDirective(b))
-	if len(dirs) != 0 || len(diags) != 0 {
-		t.Errorf("got dirs=%v diags=%v, want both empty (nil directive skips)", dirs, diags)
-	}
 }
 
 func TestDoubleEntry_PrimarySoftFailDrops(t *testing.T) {

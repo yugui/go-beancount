@@ -1,0 +1,54 @@
+kind = "csv-star"
+name = "impl_shapes"
+program = '''
+date = parse_date(column("Date"), "2006-01-02")
+kind = column("Kind")
+amt = amount(parse_amount(column("Amount")), currency = "USD")
+symbol = column("Symbol")
+qty = amount(parse_amount(column("Qty")), currency = symbol)
+price = amount(parse_amount(column("PricePerUnit")), currency = "USD")
+cash = amount(parse_amount(column("CashTotal")), currency = "USD")
+
+def build(ctx, date, kind, amt, symbol, qty, price, cash):
+    if kind == "PLAIN":
+        return txn(
+            date = date,
+            narration = "plain",
+            postings = [
+                posting("Assets:Checking", amount = amt),
+                posting("Expenses:Misc", amount = -amt),
+            ],
+            meta = {"csvstar-rowhash": ctx.rowhash},
+        )
+    elif kind == "TRADE":
+        account = "Assets:Trading:" + symbol
+        return txn(
+            date = date,
+            narration = "trade " + symbol,
+            postings = [
+                posting(account, amount = qty, cost = cost(per_unit = price)),
+                posting("Assets:Trading:Cash", amount = -cash),
+                posting("Income:Trading:PnL"),
+                posting("Assets:Trading:Settlement"),
+            ],
+            meta = {"csvstar-rowhash": ctx.rowhash},
+        )
+    else:
+        return txn(
+            date = date,
+            narration = "other",
+            postings = [posting("Assets:Checking", amount = amt)],
+            meta = {"csvstar-rowhash": ctx.rowhash},
+        )
+
+emit(
+    implementation = build,
+    date = date,
+    kind = kind,
+    amt = amt,
+    symbol = symbol,
+    qty = qty,
+    price = price,
+    cash = cash,
+)
+'''

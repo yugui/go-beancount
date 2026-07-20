@@ -1,6 +1,6 @@
 module github.com/yugui/go-beancount
 
-go 1.25.11
+go 1.25.12
 
 require (
 	github.com/BurntSushi/toml v1.4.1-0.20240526193622-a339e1f7089c
@@ -12,6 +12,7 @@ require (
 	go.lsp.dev/jsonrpc2 v0.10.0
 	go.lsp.dev/protocol v0.12.0
 	go.lsp.dev/uri v0.3.0
+	go.starlark.net v0.0.0-20260708150628-5395d018f003
 	golang.org/x/text v0.36.0
 	gopkg.in/yaml.v3 v3.0.1
 )

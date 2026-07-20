@@ -1,0 +1,3 @@
+kind = "csv-star"
+name = "load_cycle_spelling"
+program_file = "testdata/load_cycle_spelling/main.star"

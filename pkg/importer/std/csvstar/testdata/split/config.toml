@@ -1,0 +1,18 @@
+kind = "csv-star"
+name = "split"
+program = '''
+date = parse_date(column("Date"), "2006-01-02")
+amt = amount(parse_amount(column("Amount")), currency = "USD")
+detail = column("Detail")
+
+def build(ctx, date, amt, detail):
+    m = split(detail, "^(?P<payee>[^-]+) - (?P<narr>.+)$")
+    return txn(
+        date = date,
+        payee = m["payee"].strip(),
+        narration = m["narr"].strip(),
+        postings = [posting("Assets:Checking", amount = amt)],
+    )
+
+emit(implementation = build, date = date, amt = amt, detail = detail)
+'''
