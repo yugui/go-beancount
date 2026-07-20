@@ -4,7 +4,6 @@ go_library(
     name = "csvbase",
     srcs = [
         "build.go",
-        "cond.go",
         "diag.go",
         "doc.go",
         "driver.go",
@@ -28,7 +27,6 @@ go_test(
     name = "csvbase_test",
     srcs = [
         "build_test.go",
-        "cond_test.go",
         "diag_test.go",
         "driver_test.go",
         "example_test.go",

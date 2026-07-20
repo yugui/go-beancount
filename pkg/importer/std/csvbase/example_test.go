@@ -15,7 +15,7 @@ import (
 )
 
 // stdTxKeys names the resolved keys for the common single-primary, optional
-// counter transaction shape (the shape csvimp and csvsexp assemble).
+// counter transaction shape (the shape csvimp assembles).
 type stdTxKeys struct {
 	date      csvbase.Key[time.Time]
 	amount    csvbase.Key[*csvkit.Amount]
